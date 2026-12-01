@@ -238,7 +238,7 @@ across issues #16–#24 with automated JUnit 5 tests and seeded deterministic CL
 9. **Automated JUnit 5 Test Suite (#16–#24):**
    11 test classes covering RNG determinism, Level-50 stats, physical/special damage, statuses, turn order, residual damage, healing guards, video DSL moves, Fase 1 edge cases (`Fase1EdgeCaseTest`), and full multi-turn simulations (`Fase2SimulationTest`).
 
-### Fase 4 DSL & Engine Extensions (in progress, #26–#34)
+### Fase 4 DSL & Engine Extensions (in progress, #26–#38)
 
 1. **Roster Reachability & `MoveRegistry.keys()` (#26):**
    `MoveRegistry.keys()` exposes all 38 registered keys; `PokemonLoaderTest` enforces that
@@ -286,7 +286,20 @@ across issues #16–#24 with automated JUnit 5 tests and seeded deterministic CL
    Long-running test fixtures pass explicit 20–40 PP so they do not reach `Struggle`.
 10. **Known Edge Case (`CrashDamage` vs `LastDamageDealt`):**
    `CrashDamage` writes self-inflicted crash damage to `battle.setLastDamageDealt(dmg)`, so if the faster attacker misses `JumpKick` and survives while the defender uses `Counter` in the same round, `Counter` reads the attacker's crash damage as `LastDamageDealt`.
-11. **Current Test Coverage:** 15 JUnit 5 test classes, 97 passing tests (`mvn test`). Remaining Fase 4 tickets: `#35`–`#36` (Abilities), `#37` (dependent `Cascade` & `TripleKick`), and `#38` (final doc sync).
+11. **Abilities Contract Locked (#35):**
+    `Ability` is an immutable hook bundle (`name`, `onEntry` (`IEffect`), `blocksOhko`
+    (`ICondition<Battle>`), `survivesLethalHit` (`ICondition<Battle>`)) registered in
+    `AbilityRegistry`, with `Ability.NONE` as the non-null `Battler` default. `onEntry` fires
+    at battle start, voluntary/forced switch, and faint replacement (faster-first ordering,
+    seeded speed-tie break); `OHKO` consults `blocksOhko`; `FormulaDamage` and `DirectDamage`
+    consult `survivesLethalHit` at full HP and clamp to `maxHp - 1`. Initial roster: Sturdy
+    (Onix), Intimidate (Pidgeot, `AttackStatChange(Defender, -15)`), Drizzle (Lapras, guarded
+    `SetWeather(RAIN)`). `pokemon.csv` gains a 15th `ability` column (`-` = `Ability.NONE`)
+    with 14-column backward compatibility. Full signatures and acceptance criteria are in
+    `docs/wayfinder/WAYFINDER-MAP-4.md`; rationale in
+    `docs/adr/0001-declarative-hook-bundle-abilities.md`. Implementation is #36; the runtime
+    CSV still has 14 columns until then.
+12. **Current Test Coverage:** 15 JUnit 5 test classes, 97 passing tests (`mvn test`). Remaining Fase 4 tickets: `#36` (Abilities implementation), `#37` (dependent `Cascade` & `TripleKick`), and `#38` (final doc sync).
 
 ### `LastDamageDealt` is targetless — as the video concludes
 
