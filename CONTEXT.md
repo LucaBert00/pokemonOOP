@@ -28,7 +28,7 @@ roster, type chart, status rules and battle loop are additions needed to make it
 | Entry point | `com.pokemon.Main` |
 | Data | `src/main/resources/pokemon.csv` |
 | Dependencies | none at runtime; JUnit 5 is `test`-scoped |
-| Tests | 14 JUnit 5 classes, 92 tests (`mvn test`); the battle loop is still the integration test |
+| Tests | 15 JUnit 5 classes, 97 tests (`mvn test`); the battle loop is still the integration test |
 
 ## Build and run
 
@@ -54,7 +54,9 @@ pick a Pokémon by number, then pick a move by number each turn.
    distinct team of the same size at random.
 3. `BattleEngine` runs rounds over each side's `Party`. The faster battler acts first.
 4. Before acting, sleep, freeze and paralysis are checked; each can skip the turn.
-5. The chosen `IMove` is executed with a `Battle` holding attacker and defender.
+5. The chosen `IMove` is executed with a `Battle` holding attacker and defender. Each
+   slot spends one PP; a slot at 0 PP cannot be chosen, and a battler with no PP left
+   executes `Struggle` (50 power, 1/4 max-HP recoil).
 6. After the move, burn, poison and badly-poison damage is applied to the attacker.
 7. The player may switch voluntarily; a switch resolves before either move.
 8. When an active Pokémon faints and its party has a healthy bench member, that
@@ -236,10 +238,15 @@ across issues #16–#24 with automated JUnit 5 tests and seeded deterministic CL
 9. **Automated JUnit 5 Test Suite (#16–#24):**
    11 test classes covering RNG determinism, Level-50 stats, physical/special damage, statuses, turn order, residual damage, healing guards, video DSL moves, Fase 1 edge cases (`Fase1EdgeCaseTest`), and full multi-turn simulations (`Fase2SimulationTest`).
 
-### Fase 4 DSL & Engine Extensions (in progress, #26–#33)
+### Fase 4 DSL & Engine Extensions (in progress, #26–#34)
 
 1. **Roster Reachability & `MoveRegistry.keys()` (#26):**
-   `MoveRegistry.keys()` exposes all 37 registered keys and `PokemonLoaderTest` enforces that every registered move is assigned to at least one species in `pokemon.csv`. Machop keeps `JumpKick` and restores `CrossChop`; `PainSplit` (Gengar), `SelfDestruct` (Weezing), `Counter` (Onix), `Psywave` (Alakazam), and `Endeavor` (Pidgeot) are all playable in the CLI.
+   `MoveRegistry.keys()` exposes all 38 registered keys; `PokemonLoaderTest` enforces that
+   every key except `Struggle` is assigned to at least one species in `pokemon.csv`
+   (`Struggle` is the PP-exhaustion fallback and never occupies a CSV slot). Machop keeps
+   `JumpKick` and restores `CrossChop`; `PainSplit` (Gengar), `SelfDestruct` (Weezing),
+   `Counter` (Onix), `Psywave` (Alakazam), and `Endeavor` (Pidgeot) are all playable in the
+   CLI.
 2. **Default-Accuracy `Attempt` Overloads (#27):**
    `Attempt` exposes 2-arg and 4-arg constructors defaulting `accuracy` to `new Probability<>(1.0)` (still drawing through `Battle` RNG so seeded output stays deterministic). `WithPrecondition` also supports both 2-arg (`"  But it failed!"`) and 3-arg custom-message constructors and delegates `priority()`.
 3. **`Max` & `ConditionalNumber` Composites (#28):**
@@ -262,9 +269,24 @@ across issues #16–#24 with automated JUnit 5 tests and seeded deterministic CL
    sizes above 2 are out of scope.
 8. **Bench Condition, Forced Switch & `Roar` (#33):**
    `HasBenchPokemon(ITarget)` (`ICondition<Battle>`) checks `battle.getParty(target).hasHealthyBench()`, and `ForceSwitch(ITarget)` (`IEffect`) switches the target's active Pokémon to a conscious bench teammate (selecting via `Battle` RNG when multiple exist) and prints `"  <name> was dragged out!"` (or `"  But it failed!"` if none). `Battle` adds `getParty(ITarget)` and `switchTarget(ITarget, int)`, while `BattleEngine` syncs active references after each half-turn and cancels the second half-turn if the defender was forced out. `Roar` (Normal, priority `-6`, guarded by `WithPrecondition(new HasBenchPokemon(DEF), ...)`) is registered in `MoveRegistry` and assigned to Onix in `pokemon.csv` (replacing `BodySlam`, which remains on 6 other species).
-9. **Known Edge Case (`CrashDamage` vs `LastDamageDealt`):**
+9. **Per-slot PP, `HasPP` & `Struggle` (#34):**
+   `Battler` keeps a max/current PP list parallel to `moves`; the legacy constructor
+   defaults every slot to `Battler.DEFAULT_MAX_PP` (`2`), while the PP-aware constructor
+   takes an explicit one-value-per-move list (validated for size and non-negative values).
+   `getMaxPp(slot)`, `getCurrentPp(slot)`, `hasPp(slot)`, `hasAnyPp()` and
+   `spendPp(IMove)` (a no-op for `Struggle`, which is not in the moveset) are the API.
+   `HasPP(ITarget, slot)` (`ICondition<Battle>`) reads `battle.getParty(target).getActive()`.
+   `BattleEngine` prints `[n] Name (current/max)`, spends one PP per executed move,
+   re-prompts on a 0-PP pick (`"  <move> has no PP left!"`), filters the CPU's random
+   choice to slots with PP, and auto-selects `Struggle` when the active battler has no PP
+   left (the CPU always; the player only when no healthy bench exists, so a 2v2 player can
+   still switch). `Struggle` (Normal, Physical, 50 power, recoil `DirectDamage(ATK,
+   Quotient(MaxHP(ATK), Exactly(4)))`) is registered but excluded from the
+   `PokemonLoaderTest` exhaustive-CSV check because it never occupies a CSV slot.
+   Long-running test fixtures pass explicit 20–40 PP so they do not reach `Struggle`.
+10. **Known Edge Case (`CrashDamage` vs `LastDamageDealt`):**
    `CrashDamage` writes self-inflicted crash damage to `battle.setLastDamageDealt(dmg)`, so if the faster attacker misses `JumpKick` and survives while the defender uses `Counter` in the same round, `Counter` reads the attacker's crash damage as `LastDamageDealt`.
-10. **Current Test Coverage:** 14 JUnit 5 test classes, 92 passing tests (`mvn test`). Remaining Fase 4 tickets: `#34` (PP & `Struggle`), `#35`–`#36` (Abilities), `#37` (dependent `Cascade` & `TripleKick`), and `#38` (final doc sync).
+11. **Current Test Coverage:** 15 JUnit 5 test classes, 97 passing tests (`mvn test`). Remaining Fase 4 tickets: `#35`–`#36` (Abilities), `#37` (dependent `Cascade` & `TripleKick`), and `#38` (final doc sync).
 
 ### `LastDamageDealt` is targetless — as the video concludes
 

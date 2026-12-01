@@ -82,8 +82,9 @@ usa.
 
 ### Funziona (verificato)
 
-- Caricamento di **16 Pokémon** da `pokemon.csv` e **37 mosse** da `MoveRegistry` (tutte raggiungibili dal roster CSV; `PokemonLoaderTest`).
-- Suite JUnit 5 attiva: **14 classi di test, 92 test verdi** (`mvn test`).
+- Caricamento di **16 Pokémon** da `pokemon.csv` e **38 mosse** da `MoveRegistry` (tutte raggiungibili dal roster CSV tranne `Struggle`, il fallback a PP esauriti; `PokemonLoaderTest`).
+- Suite JUnit 5 attiva: **15 classi di test, 97 test verdi** (`mvn test`).
+- PP per slot su `Battler` (max/current), display `(corrente/max)` nel menu, spesa di 1 PP per mossa eseguita, rifiuto delle mosse a 0 PP e `Struggle` automatico (50 potenza, recoil 1/4 degli HP max) quando tutte le slot sono esaurite (`PowerPointsTest`).
 - Selezione del giocatore, CPU casuale diversa, ordine per Speed.
 - Modalità 1v1/2v2, scelta di 1–2 Pokémon per lato, switch volontario risolto prima delle mosse, sostituzione forzata al faint (prompt per il giocatore, automatica per la CPU) e vittoria solo a party esaurita (`PartySwitchTest`).
 - Menu, attacco, danno con STAB e type chart, faint, vittoria/sconfitta.
@@ -161,7 +162,7 @@ Non osservato o non verificabile con il terminale e il roster attuali:
 
 ### È vuoto (non implementato, non necessariamente un problema)
 
-- PP e `Struggle` (`#34`), abilità (`#35`–`#36`), `Cascade` dipendente per `TripleKick` (`#37`).
+- Abilità (`#35`–`#36`), `Cascade` dipendente per `TripleKick` (`#37`).
 - Critici, oggetti, durata del meteo e mosse per `RAIN`/`SANDSTORM`/`HAIL`.
 - Salvataggi, caricamento partita, account.
 - Interfaccia web.
@@ -279,8 +280,9 @@ Completate e verificate in `main`:
 
 - **#32**: `Party` (attivo + panchina, `switchTo`, `replaceFaintedActive`, `isDefeated`), `Battle` con una `Party` per lato e `switchAttacker`/`switchDefender` che azzerano `lastAttemptHit`/`lastDamageDealt`/`currentMoveElement`, `BattleEngine` con switch volontario prima delle mosse, sostituzione forzata (prompt per il giocatore, automatica per la CPU), fine battaglia solo a party esaurita, `Main` con scelta 1v1/2v2 (`PartySwitchTest`).
 - **#33**: `HasBenchPokemon(ITarget)`, `ForceSwitch(ITarget)`, `Battle.getParty(ITarget)`/`switchTarget(ITarget, int)`, sincronizzazione dei riferimenti attivi in `BattleEngine` dopo ogni mezzo turno e salto della seconda azione se il difensore è stato forzato fuori; `Roar` (Normal, priorità `-6`, `WithPrecondition(new HasBenchPokemon(DEF), ...)`) assegnata a Onix in `pokemon.csv` (`PartySwitchTest`).
+- **#34**: `Battler` tiene `maxPp`/`currentPp` per slot (costruttore legacy a `DEFAULT_MAX_PP = 2`, costruttore esplicito con validazione), `HasPP(ITarget, slot)` (`ICondition<Battle>`), `Struggle` registrata (Normal, Physical, 50 potenza, recoil `DirectDamage(ATK, Quotient(MaxHP(ATK), Exactly(4)))`) e `BattleEngine` che mostra `(corrente/max)`, spende 1 PP, rifiuta le scelte a 0 PP, filtra la CPU e forza `Struggle` a moveset esaurito (`PowerPointsTest`; run `--seed 42` con Onix vs Pidgeot: slot a `0/2`, `Onix has no moves left!`, `Pidgeot used Struggle!` e 35 di recoil).
 
-Rimangono aperte in `#25`: `#34` (PP & `Struggle`), `#35`–`#36` (abilità), `#37` (`Cascade` dipendente per `TripleKick`), `#38` (sync finale Fase 4).
+Rimangono aperte in `#25`: `#35`–`#36` (abilità), `#37` (`Cascade` dipendente per `TripleKick`), `#38` (sync finale Fase 4).
 
 ## Cosa non era stato verificato manualmente (risolto in JUnit 5)
 
