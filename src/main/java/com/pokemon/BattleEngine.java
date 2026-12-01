@@ -85,6 +85,14 @@ public class BattleEngine
         System.out.println("  " + player.getName() + " vs " + cpu.getName());
         printDivider('=', 56);
 
+        Battle startBattle = new Battle(playerParty, cpuParty, random);
+        startBattle.setWeather(weather);
+        for (Battler entrant : inEntryOrder(player, cpu))
+        {
+            fireEntry(startBattle, entrant);
+        }
+        weather = startBattle.getWeather();
+
         int turnNumber = 1;
 
         while (!playerParty.isDefeated() && !cpuParty.isDefeated())
@@ -107,6 +115,8 @@ public class BattleEngine
                 battle.switchAttacker(playerAction.switchIndex());
                 syncActives();
                 System.out.println("  Go, " + player.getName() + "!");
+
+                fireEntry(battle, player);
 
                 battle.flipTurn();
                 executeHalfTurn(battle, cpuMove);
@@ -196,7 +206,12 @@ public class BattleEngine
 
         System.out.println(attacker.getName() + " used " + moveName(move) + "!");
         attacker.spendPp(move);
+        Battler defenderBefore = battle.getDefender();
         move.execute(battle);
+        if (battle.getDefender() != defenderBefore)
+        {
+            fireEntry(battle, battle.getDefender());
+        }
         syncActives();
     }
 
@@ -208,12 +223,15 @@ public class BattleEngine
             return;
         }
 
+        List<Battler> entrants = new ArrayList<>(2);
+
         if (player.isFainted() && playerParty.hasHealthyBench())
         {
             System.out.println();
             System.out.println("  " + player.getName() + " fainted!");
             promptReplacement();
             System.out.println("  Go, " + player.getName() + "!");
+            entrants.add(player);
         }
 
         if (cpu.isFainted() && cpuParty.hasHealthyBench())
@@ -223,7 +241,46 @@ public class BattleEngine
             cpuParty.replaceFaintedActive();
             syncActives();
             System.out.println("  " + cpu.getName() + " was sent out!");
+            entrants.add(cpu);
         }
+
+        if (!entrants.isEmpty())
+        {
+            List<Battler> ordered = entrants.size() == 2
+                ? inEntryOrder(entrants.get(0), entrants.get(1))
+                : entrants;
+            Battle replacementBattle = new Battle(playerParty, cpuParty, random);
+            replacementBattle.setWeather(weather);
+            for (Battler entrant : ordered)
+            {
+                fireEntry(replacementBattle, entrant);
+            }
+            weather = replacementBattle.getWeather();
+        }
+    }
+
+    private void fireEntry(Battle battle, Battler entrant)
+    {
+        boolean flipped = battle.getDefender() == entrant;
+        if (flipped)
+        {
+            battle.flipTurn();
+        }
+
+        entrant.getAbility().getOnEntry().apply(battle);
+
+        if (flipped)
+        {
+            battle.flipTurn();
+        }
+    }
+
+    private List<Battler> inEntryOrder(Battler a, Battler b)
+    {
+        boolean aFirst = a.getEffectiveSpeed() != b.getEffectiveSpeed()
+            ? a.getEffectiveSpeed() > b.getEffectiveSpeed()
+            : random.nextBoolean();
+        return aFirst ? List.of(a, b) : List.of(b, a);
     }
 
     private void promptReplacement()

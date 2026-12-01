@@ -1,5 +1,6 @@
 package com.pokemon.battle;
 
+import com.pokemon.BattleEngine;
 import com.pokemon.abilities.Ability;
 import com.pokemon.api.IMove;
 import com.pokemon.attempts.Attempt;
