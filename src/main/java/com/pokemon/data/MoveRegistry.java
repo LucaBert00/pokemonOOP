@@ -504,6 +504,17 @@ public class MoveRegistry
                 )
             )
         ));
+
+        // Roar — priority -6; forces defender to switch, fails if defender has no healthy bench
+        registry.put("Roar", new WithPrecondition(
+            new HasBenchPokemon(DEF),
+            new Move(
+                "Roar",
+                Element.NORMAL,
+                new Attempt("Roar", new ForceSwitch(DEF)),
+                -6
+            )
+        ));
     }
 
     /** Returns an unmodifiable snapshot of all registered move keys. */

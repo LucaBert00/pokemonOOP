@@ -3,7 +3,7 @@ Pikachu,ELECTRIC,-,35,50,55,40,50,50,90,ThunderWave,Thunderbolt,Thunder,QuickAtt
 Charmander,FIRE,-,39,50,52,43,60,50,65,Ember,Scratch,Flamethrower,SwordsDance
 Squirtle,WATER,-,44,50,48,65,50,64,43,WaterGun,Tackle,Surf,Recover
 Bulbasaur,GRASS,POISON,45,50,49,49,65,65,45,VineWhip,MegaDrain,BodySlam,SwordsDance
-Onix,ROCK,GROUND,35,50,45,160,30,45,70,RockThrow,BodySlam,Counter,Guillotine
+Onix,ROCK,GROUND,35,50,45,160,30,45,70,RockThrow,Roar,Counter,Guillotine
 Machop,FIGHTING,-,70,50,80,50,35,35,35,KarateChop,TripleKick,JumpKick,CrossChop
 Pidgeot,NORMAL,FLYING,83,50,80,75,70,70,101,Endeavor,BodySlam,QuickAttack,FuryAttack
 Gengar,GHOST,POISON,60,50,65,60,130,75,110,BodySlam,MegaDrain,PainSplit,ThunderWave

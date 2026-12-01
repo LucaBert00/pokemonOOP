@@ -120,7 +120,8 @@ public class BattleEngine
 
                 executeHalfTurn(battle, plan.firstMove());
 
-                if (!plan.first().isFainted() && !plan.second().isFainted()
+                if (!plan.first().isFainted() && battle.getDefender() == plan.second()
+                    && !plan.second().isFainted()
                     && !playerParty.isDefeated() && !cpuParty.isDefeated())
                 {
                     battle.flipTurn();
@@ -191,6 +192,7 @@ public class BattleEngine
 
         System.out.println(attacker.getName() + " used " + moveName(move) + "!");
         move.execute(battle);
+        syncActives();
     }
 
     // ── Forced replacement after a faint ──────────────────────────────────────
