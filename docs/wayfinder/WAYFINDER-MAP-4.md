@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **locked** — ready for implementation in #36 |
+| Status | **implemented** — delivered in #36 |
 | Parent | #25 — `[Wayfinder Map] Fase 4 — Complete Video DSL & Expanded Battle Mechanics` |
 | Ticket | #35 — Decide DSL architecture and initial roster for Abilities (`wayfinder:grilling`) |
 | Blocks | #36 — Implement Ability model and wire initial abilities into `BattleEngine` and `pokemon.csv` |
