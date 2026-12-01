@@ -28,7 +28,7 @@ roster, type chart, status rules and battle loop are additions needed to make it
 | Entry point | `com.pokemon.Main` |
 | Data | `src/main/resources/pokemon.csv` |
 | Dependencies | none at runtime; JUnit 5 is `test`-scoped |
-| Tests | 14 JUnit 5 classes, 84 tests (`mvn test`); the battle loop is still the integration test |
+| Tests | 14 JUnit 5 classes, 92 tests (`mvn test`); the battle loop is still the integration test |
 
 ## Build and run
 
@@ -236,10 +236,10 @@ across issues #16–#24 with automated JUnit 5 tests and seeded deterministic CL
 9. **Automated JUnit 5 Test Suite (#16–#24):**
    11 test classes covering RNG determinism, Level-50 stats, physical/special damage, statuses, turn order, residual damage, healing guards, video DSL moves, Fase 1 edge cases (`Fase1EdgeCaseTest`), and full multi-turn simulations (`Fase2SimulationTest`).
 
-### Fase 4 DSL & Engine Extensions (in progress, #26–#32)
+### Fase 4 DSL & Engine Extensions (in progress, #26–#33)
 
 1. **Roster Reachability & `MoveRegistry.keys()` (#26):**
-   `MoveRegistry.keys()` exposes all 36 registered keys and `PokemonLoaderTest` enforces that every registered move is assigned to at least one species in `pokemon.csv`. Machop keeps `JumpKick` and restores `CrossChop`; `PainSplit` (Gengar), `SelfDestruct` (Weezing), `Counter` (Onix), `Psywave` (Alakazam), and `Endeavor` (Pidgeot) are all playable in the CLI.
+   `MoveRegistry.keys()` exposes all 37 registered keys and `PokemonLoaderTest` enforces that every registered move is assigned to at least one species in `pokemon.csv`. Machop keeps `JumpKick` and restores `CrossChop`; `PainSplit` (Gengar), `SelfDestruct` (Weezing), `Counter` (Onix), `Psywave` (Alakazam), and `Endeavor` (Pidgeot) are all playable in the CLI.
 2. **Default-Accuracy `Attempt` Overloads (#27):**
    `Attempt` exposes 2-arg and 4-arg constructors defaulting `accuracy` to `new Probability<>(1.0)` (still drawing through `Battle` RNG so seeded output stays deterministic). `WithPrecondition` also supports both 2-arg (`"  But it failed!"`) and 3-arg custom-message constructors and delegates `priority()`.
 3. **`Max` & `ConditionalNumber` Composites (#28):**
@@ -260,9 +260,11 @@ across issues #16–#24 with automated JUnit 5 tests and seeded deterministic CL
    CPU, and ends only when a whole party has fainted. `Main` asks for 1v1/2v2 and picks
    1 or 2 distinct Pokémon per side. The CPU never switches voluntarily, and party
    sizes above 2 are out of scope.
-8. **Known Edge Case (`CrashDamage` vs `LastDamageDealt`):**
+8. **Bench Condition, Forced Switch & `Roar` (#33):**
+   `HasBenchPokemon(ITarget)` (`ICondition<Battle>`) checks `battle.getParty(target).hasHealthyBench()`, and `ForceSwitch(ITarget)` (`IEffect`) switches the target's active Pokémon to a conscious bench teammate (selecting via `Battle` RNG when multiple exist) and prints `"  <name> was dragged out!"` (or `"  But it failed!"` if none). `Battle` adds `getParty(ITarget)` and `switchTarget(ITarget, int)`, while `BattleEngine` syncs active references after each half-turn and cancels the second half-turn if the defender was forced out. `Roar` (Normal, priority `-6`, guarded by `WithPrecondition(new HasBenchPokemon(DEF), ...)`) is registered in `MoveRegistry` and assigned to Onix in `pokemon.csv` (replacing `BodySlam`, which remains on 6 other species).
+9. **Known Edge Case (`CrashDamage` vs `LastDamageDealt`):**
    `CrashDamage` writes self-inflicted crash damage to `battle.setLastDamageDealt(dmg)`, so if the faster attacker misses `JumpKick` and survives while the defender uses `Counter` in the same round, `Counter` reads the attacker's crash damage as `LastDamageDealt`.
-9. **Current Test Coverage:** 14 JUnit 5 test classes, 84 passing tests (`mvn test`). Remaining Fase 4 tickets: `#33` (bench/switch DSL), `#34` (PP & `Struggle`), `#35`–`#36` (Abilities), `#37` (dependent `Cascade` & `TripleKick`), and `#38` (final doc sync).
+10. **Current Test Coverage:** 14 JUnit 5 test classes, 92 passing tests (`mvn test`). Remaining Fase 4 tickets: `#34` (PP & `Struggle`), `#35`–`#36` (Abilities), `#37` (dependent `Cascade` & `TripleKick`), and `#38` (final doc sync).
 
 ### `LastDamageDealt` is targetless — as the video concludes
 

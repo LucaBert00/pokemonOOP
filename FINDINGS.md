@@ -82,8 +82,8 @@ usa.
 
 ### Funziona (verificato)
 
-- Caricamento di **16 Pokémon** da `pokemon.csv` e **36 mosse** da `MoveRegistry` (tutte raggiungibili dal roster CSV; `PokemonLoaderTest`).
-- Suite JUnit 5 attiva: **14 classi di test, 84 test verdi** (`mvn test`).
+- Caricamento di **16 Pokémon** da `pokemon.csv` e **37 mosse** da `MoveRegistry` (tutte raggiungibili dal roster CSV; `PokemonLoaderTest`).
+- Suite JUnit 5 attiva: **14 classi di test, 92 test verdi** (`mvn test`).
 - Selezione del giocatore, CPU casuale diversa, ordine per Speed.
 - Modalità 1v1/2v2, scelta di 1–2 Pokémon per lato, switch volontario risolto prima delle mosse, sostituzione forzata al faint (prompt per il giocatore, automatica per la CPU) e vittoria solo a party esaurita (`PartySwitchTest`).
 - Menu, attacco, danno con STAB e type chart, faint, vittoria/sconfitta.
@@ -153,7 +153,7 @@ Non osservato o non verificabile con il terminale e il roster attuali:
    typo nel CSV diventa una mossa normale senza errore.
 9. **Codice morto:** `Faint`, `Between`, `Leq`, `Geq`, `LastDamageDealt`,
    `Battle.flipTurn`, `MoveRegistry.displayName`. *(Risolto tra Fase 1 e Fase 2: `displayName` rimosso in #10, `flipTurn` collegato in #20, `Faint`/`Between`/`Leq`/`Geq`/`LastDamageDealt` collegati in #23.)*
-10. **Limiti noti post-Fase 2 / Fase 4 (#26–#32):**
+10. **Limiti noti post-Fase 2 / Fase 4 (#26–#33):**
    - La CPU non effettua switch volontari e le taglie oltre 2v2 restano fuori scope (#32).
    - `CrashDamage` scrive su `battle.setLastDamageDealt(dmg)`: se chi attacca per primo manca `JumpKick` e sopravvive al crash nello stesso round di `Counter`, `Counter` legge il danno da crash come `LastDamageDealt`.
    - Tutti i Pokémon in `pokemon.csv` sono a Livello 50: i rami `< Lv` e scaling `> 30%` di `Guillotine` (#29) sono coperti in JUnit ma non raggiungibili dal roster CSV.
@@ -161,7 +161,7 @@ Non osservato o non verificabile con il terminale e il roster attuali:
 
 ### È vuoto (non implementato, non necessariamente un problema)
 
-- Mosse DSL per lo switching (`#33`: `HasBenchPokemon`/`ForceSwitch`), PP e `Struggle` (`#34`), abilità (`#35`–`#36`), `Cascade` dipendente per `TripleKick` (`#37`).
+- PP e `Struggle` (`#34`), abilità (`#35`–`#36`), `Cascade` dipendente per `TripleKick` (`#37`).
 - Critici, oggetti, durata del meteo e mosse per `RAIN`/`SANDSTORM`/`HAIL`.
 - Salvataggi, caricamento partita, account.
 - Interfaccia web.
@@ -278,8 +278,9 @@ Completate e verificate in `main`:
 - **#31**: `Weather` (`NONE`/`SUN`/`RAIN`/`SANDSTORM`/`HAIL`), `HasWeather`, `SetWeather`, persistenza multi-round in `BattleEngine`, `SunnyDay` e `SolarBeam` su Ninetales (`WeatherTest` verdi; fixed-seed `27` vs `52` per via del `+2.0` in `FormulaDamage`).
 
 - **#32**: `Party` (attivo + panchina, `switchTo`, `replaceFaintedActive`, `isDefeated`), `Battle` con una `Party` per lato e `switchAttacker`/`switchDefender` che azzerano `lastAttemptHit`/`lastDamageDealt`/`currentMoveElement`, `BattleEngine` con switch volontario prima delle mosse, sostituzione forzata (prompt per il giocatore, automatica per la CPU), fine battaglia solo a party esaurita, `Main` con scelta 1v1/2v2 (`PartySwitchTest`).
+- **#33**: `HasBenchPokemon(ITarget)`, `ForceSwitch(ITarget)`, `Battle.getParty(ITarget)`/`switchTarget(ITarget, int)`, sincronizzazione dei riferimenti attivi in `BattleEngine` dopo ogni mezzo turno e salto della seconda azione se il difensore è stato forzato fuori; `Roar` (Normal, priorità `-6`, `WithPrecondition(new HasBenchPokemon(DEF), ...)`) assegnata a Onix in `pokemon.csv` (`PartySwitchTest`).
 
-Rimangono aperte in `#25`: `#33` (`HasBenchPokemon`/`ForceSwitch` e mossa di switch), `#34` (PP & `Struggle`), `#35`–`#36` (abilità), `#37` (`Cascade` dipendente per `TripleKick`), `#38` (sync finale Fase 4).
+Rimangono aperte in `#25`: `#34` (PP & `Struggle`), `#35`–`#36` (abilità), `#37` (`Cascade` dipendente per `TripleKick`), `#38` (sync finale Fase 4).
 
 ## Cosa non era stato verificato manualmente (risolto in JUnit 5)
 
