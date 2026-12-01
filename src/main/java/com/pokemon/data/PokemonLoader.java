@@ -1,5 +1,6 @@
 package com.pokemon.data;
 
+import com.pokemon.abilities.Ability;
 import com.pokemon.api.IMove;
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Element;
@@ -13,7 +14,8 @@ import java.util.*;
  *
  * CSV format (one Pokémon per line, no header):
  *   name, element1, element2(or -), maxHp, level, attack, defense,
- *   spAttack, spDefense, speed, move1, move2, move3, move4
+ *   spAttack, spDefense, speed, move1, move2, move3, move4,
+ *   ability (optional; absent, blank, or "-" means Ability.NONE)
  *
  * Elements must match the Element enum names (FIRE, WATER, etc.) or "-".
  * Move names must exist in MoveRegistry.
@@ -53,7 +55,7 @@ public class PokemonLoader
                     continue;
                 }
 
-                Battler b = parse(parts);
+                Battler b = parseRow(parts);
 
                 if (b != null)
                 {
@@ -68,7 +70,7 @@ public class PokemonLoader
         return roster;
     }
 
-    private static Battler parse(String[] p)
+    public static Battler parseRow(String[] p)
     {
         try
         {
@@ -108,8 +110,18 @@ public class PokemonLoader
                 }
             }
 
+            Ability ability = Ability.NONE;
+            if (p.length >= 15)
+            {
+                String abilityToken = p[14].trim();
+                if (!abilityToken.isEmpty() && !abilityToken.equals("-"))
+                {
+                    ability = AbilityRegistry.get(abilityToken);
+                }
+            }
+
             return new Battler(name, elements, maxHp, level, attack, defense,
-                               spAttack, spDefense, speed, moves);
+                               spAttack, spDefense, speed, moves, ability);
         }
         catch (Exception e)
         {
