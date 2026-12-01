@@ -1,5 +1,6 @@
 package com.pokemon.battle;
 
+import com.pokemon.abilities.Ability;
 import com.pokemon.api.IMove;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,6 +41,7 @@ public class Battler
     private final List<IMove>   moves;
     private final List<Integer> maxPp;
     private final List<Integer> currentPp;
+    private final Ability       ability;
 
     // ── Constructor ───────────────────────────────────────────────────────────
     public Battler(String name, List<Element> elements, int maxHp, int level,
@@ -47,13 +49,31 @@ public class Battler
                    int speed, List<IMove> moves)
     {
         this(name, elements, maxHp, level, attack, defense, spAttack, spDefense,
-             speed, moves, defaultPp(moves));
+             speed, moves, defaultPp(moves), Ability.NONE);
     }
 
     /** Builds a battler whose move slots start with the given max PP (one value per move). */
     public Battler(String name, List<Element> elements, int maxHp, int level,
                    int attack, int defense, int spAttack, int spDefense,
                    int speed, List<IMove> moves, List<Integer> maxPp)
+    {
+        this(name, elements, maxHp, level, attack, defense, spAttack, spDefense,
+             speed, moves, maxPp, Ability.NONE);
+    }
+
+    /** Builds a battler with default PP and an explicit {@link Ability}. */
+    public Battler(String name, List<Element> elements, int maxHp, int level,
+                   int attack, int defense, int spAttack, int spDefense,
+                   int speed, List<IMove> moves, Ability ability)
+    {
+        this(name, elements, maxHp, level, attack, defense, spAttack, spDefense,
+             speed, moves, defaultPp(moves), ability);
+    }
+
+    /** Canonical constructor with explicit max PP per move and non-null {@link Ability}. */
+    public Battler(String name, List<Element> elements, int maxHp, int level,
+                   int attack, int defense, int spAttack, int spDefense,
+                   int speed, List<IMove> moves, List<Integer> maxPp, Ability ability)
     {
         this.name           = name;
         this.elements       = new ArrayList<>(elements);
@@ -79,7 +99,8 @@ public class Battler
                 throw new IllegalArgumentException("maxPp values must be non-negative, got " + pp);
             }
         }
-        this.currentPp = new ArrayList<>(this.maxPp);
+        this.currentPp      = new ArrayList<>(this.maxPp);
+        this.ability        = Objects.requireNonNull(ability, "ability must not be null");
     }
 
     private static List<Integer> defaultPp(List<IMove> moves)
@@ -214,6 +235,7 @@ public class Battler
     }
 
     public List<IMove>   getMoves()                     { return moves; }
+    public Ability       getAbility()                   { return ability; }
 
     // ── Power Points ──
     public int getMaxPp(int slot)     { return maxPp.get(slot); }
