@@ -4,12 +4,18 @@ import com.pokemon.BattleEngine;
 import com.pokemon.api.IEffect;
 import com.pokemon.api.IMove;
 import com.pokemon.attempts.Attempt;
+import com.pokemon.conditions.HasBenchPokemon;
 import com.pokemon.conditions.Probability;
+import com.pokemon.data.MoveRegistry;
+import com.pokemon.data.PokemonLoader;
+import com.pokemon.effects.ForceSwitch;
 import com.pokemon.effects.FormulaDamage;
 import com.pokemon.effects.MoveCategory;
 import com.pokemon.effects.NoEffect;
 import com.pokemon.moves.Move;
 import com.pokemon.numbers.Exactly;
+import com.pokemon.targets.Attacker;
+import com.pokemon.targets.Defender;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -221,5 +227,179 @@ class PartySwitchTest
 
         assertTrue(output.contains("Survivor wins! You lost..."), output);
         assertFalse(output.contains("Boomer wins!"), output);
+    }
+
+    @Test
+    void hasBenchPokemonReflectsConsciousTeammatesForAttackerAndDefender()
+    {
+        Battler atkLead  = battler("AtkLead", 300, 100, List.of(waitMove()));
+        Battler atkBench = battler("AtkBench", 300, 100, List.of(waitMove()));
+        Battler defLead  = battler("DefLead", 300, 100, List.of(waitMove()));
+        Battler defBench = battler("DefBench", 300, 100, List.of(waitMove()));
+
+        HasBenchPokemon atkHasBench = new HasBenchPokemon(new Attacker());
+        HasBenchPokemon defHasBench = new HasBenchPokemon(new Defender());
+
+        Battle oneVsOne = new Battle(atkLead, defLead, 42L);
+        assertFalse(atkHasBench.check(oneVsOne), "1v1 attacker has no bench Pokémon");
+        assertFalse(defHasBench.check(oneVsOne), "1v1 defender has no bench Pokémon");
+
+        Battle twoVsTwo = new Battle(
+            new Party(List.of(atkLead, atkBench)),
+            new Party(List.of(defLead, defBench)),
+            42L);
+        assertTrue(atkHasBench.check(twoVsTwo));
+        assertTrue(defHasBench.check(twoVsTwo));
+
+        defBench.takeDamage(999);
+        assertTrue(atkHasBench.check(twoVsTwo));
+        assertFalse(defHasBench.check(twoVsTwo),
+            "Fainted bench teammate must not satisfy HasBenchPokemon");
+    }
+
+    @Test
+    void forceSwitchDragsOutBenchTeammateDeterministicallyAndClearsVolatileState()
+    {
+        Battler atkLead   = battler("AtkLead", 300, 100, List.of(waitMove()));
+        Battler defLead   = battler("DefLead", 300, 100, List.of(waitMove()));
+        Battler defBench1 = battler("BenchOne", 300, 100, List.of(waitMove()));
+
+        Party twoMemberDef = new Party(List.of(defLead, defBench1));
+        Battle twoVsTwo = new Battle(new Party(atkLead), twoMemberDef, 42L);
+        twoVsTwo.setLastAttemptHit(true);
+        twoVsTwo.setLastDamageDealt(45.0);
+        twoVsTwo.setCurrentMoveElement(Element.NORMAL);
+
+        String output = captureStdOut(() -> new ForceSwitch(new Defender()).apply(twoVsTwo));
+
+        assertSame(defBench1, twoVsTwo.getDefender());
+        assertTrue(output.contains("BenchOne was dragged out!"), output);
+        assertFalse(twoVsTwo.isLastAttemptHit());
+        assertEquals(0.0, twoVsTwo.getLastDamageDealt());
+        assertNull(twoVsTwo.getCurrentMoveElement());
+
+        // With multiple healthy bench members, matching Battle seeds pick identically.
+        Battle multiBenchA = new Battle(
+            new Party(battler("A", 300, 100, List.of(waitMove()))),
+            new Party(List.of(
+                battler("LeadA", 300, 100, List.of(waitMove())),
+                battler("Opt1", 300, 100, List.of(waitMove())),
+                battler("Opt2", 300, 100, List.of(waitMove())))),
+            99L);
+        Battle multiBenchB = new Battle(
+            new Party(battler("B", 300, 100, List.of(waitMove()))),
+            new Party(List.of(
+                battler("LeadB", 300, 100, List.of(waitMove())),
+                battler("Opt1", 300, 100, List.of(waitMove())),
+                battler("Opt2", 300, 100, List.of(waitMove())))),
+            99L);
+
+        captureStdOut(() -> new ForceSwitch(new Defender()).apply(multiBenchA));
+        captureStdOut(() -> new ForceSwitch(new Defender()).apply(multiBenchB));
+        assertEquals(multiBenchA.getDefender().getName(), multiBenchB.getDefender().getName());
+        assertNotEquals("LeadA", multiBenchA.getDefender().getName());
+    }
+
+    @Test
+    void roarFailsIn1v1AndWhenDefenderBenchHasFainted()
+    {
+        IMove roar = MoveRegistry.get("Roar");
+        assertEquals(-6, roar.priority(), "Roar must have priority -6");
+
+        Battler user1v1 = battler("Onix", 300, 100, List.of(roar));
+        Battler foe1v1  = battler("Foe", 300, 100, List.of(waitMove()));
+        Battle oneVsOne = new Battle(user1v1, foe1v1, 42L);
+
+        String oneVsOneOut = captureStdOut(() -> roar.execute(oneVsOne));
+        assertTrue(oneVsOneOut.contains("But it failed!"), oneVsOneOut);
+        assertSame(foe1v1, oneVsOne.getDefender());
+
+        Battler defLead  = battler("DefLead", 300, 100, List.of(waitMove()));
+        Battler defBench = battler("DefBench", 300, 100, List.of(waitMove()));
+        defBench.takeDamage(999);
+        Battle faintedBench = new Battle(new Party(user1v1), new Party(List.of(defLead, defBench)), 42L);
+
+        String faintedBenchOut = captureStdOut(() -> roar.execute(faintedBench));
+        assertTrue(faintedBenchOut.contains("But it failed!"), faintedBenchOut);
+        assertSame(defLead, faintedBench.getDefender());
+    }
+
+    @Test
+    void roarSucceedsIn2v2AndEngineTracksDraggedOutActive()
+    {
+        IMove roar   = MoveRegistry.get("Roar");
+        IMove finish = guaranteedStrike("Finish", 400);
+
+        Battler user      = battler("Onix", 500, 120, List.of(roar, finish));
+        Battler cpuLead   = battler("CpuLead", 400, 50, List.of(waitMove()));
+        Battler cpuBench  = battler("CpuBench", 50, 50, List.of(waitMove()));
+        Party playerParty = new Party(List.of(user));
+        Party cpuParty    = new Party(List.of(cpuLead, cpuBench));
+
+        // Round 1: Roar drags CpuBench out (after CpuLead waits, since Roar has priority -6).
+        // Round 2: Finish KOs CpuBench (50 HP) rather than CpuLead (400 HP).
+        // Round 3: CpuLead returns on faint and is KO'd by Finish.
+        Scanner input = scanner(script("1", "2", "2", "2", "2"));
+        String output = captureStdOut(() -> new BattleEngine(playerParty, cpuParty, input, 42L).run());
+
+        assertTrue(output.contains("CpuBench was dragged out!"), output);
+        assertTrue(output.contains("CpuBench fainted!"), output);
+        assertTrue(output.contains("CpuLead was sent out!"), output);
+        assertTrue(cpuParty.isDefeated(), output);
+    }
+
+    @Test
+    void fasterRoarCancelsDraggedOutDefendersQueuedActionForThatRound()
+    {
+        IMove roar = MoveRegistry.get("Roar");
+
+        Battler fastUser     = battler("FastRoarer", 500, 200, List.of(roar, guaranteedStrike("KO", 500)));
+        Battler slowRoarLead = battler("CpuLead", 200, 50, List.of(roar));
+        Battler cpuBench     = battler("CpuBench", 200, 50, List.of(waitMove()));
+
+        Party playerParty  = new Party(List.of(fastUser));
+        Party cpuRoarParty = new Party(List.of(slowRoarLead, cpuBench));
+
+        // Round 1: FastRoarer (200 speed, priority -6) acts before CpuLead (50 speed, priority -6)
+        // and drags CpuBench out; CpuLead must not execute Roar back on Round 1.
+        // Round 2-3: FastRoarer KOs CpuBench and then CpuLead.
+        Scanner input = scanner(script("1", "2", "2"));
+        String output = captureStdOut(() -> new BattleEngine(playerParty, cpuRoarParty, input, 42L).run());
+
+        assertTrue(output.contains("CpuBench was dragged out!"), output);
+        assertFalse(output.contains("CpuLead used Roar!"),
+            "Dragged-out defender must lose its queued action for the round:\n" + output);
+        assertTrue(cpuRoarParty.isDefeated(), output);
+    }
+
+    @Test
+    void roarIsAssignedToOnixInPokemonCsv()
+    {
+        IMove roar = MoveRegistry.get("Roar");
+        Battler onix = PokemonLoader.loadAll().stream()
+            .filter(b -> "Onix".equals(b.getName()))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Onix missing from pokemon.csv"));
+
+        assertTrue(onix.getMoves().contains(roar),
+            "Onix must carry Roar in pokemon.csv");
+    }
+
+    @Test
+    void forceSwitchSupportsAttackerTargetAndFailsGracefullyWithoutHealthyBench()
+    {
+        Battler atkLead  = battler("AtkLead", 300, 100, List.of(waitMove()));
+        Battler atkBench = battler("AtkBench", 300, 100, List.of(waitMove()));
+        Battler defLead  = battler("DefLead", 300, 100, List.of(waitMove()));
+
+        Battle battle = new Battle(new Party(List.of(atkLead, atkBench)), new Party(defLead), 42L);
+
+        String atkSwitchOut = captureStdOut(() -> new ForceSwitch(new Attacker()).apply(battle));
+        assertSame(atkBench, battle.getAttacker());
+        assertTrue(atkSwitchOut.contains("AtkBench was dragged out!"), atkSwitchOut);
+
+        String noBenchOut = captureStdOut(() -> new ForceSwitch(new Defender()).apply(battle));
+        assertSame(defLead, battle.getDefender());
+        assertTrue(noBenchOut.contains("But it failed!"), noBenchOut);
     }
 }
