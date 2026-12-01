@@ -61,8 +61,21 @@ public class FormulaDamage implements IEffect {
         damage *= randomFactor;
 
         int finalDamage = (int) Math.max(1.0, damage);
+        boolean endured = false;
+
+        if (defender.getCurrentHp() == defender.getMaxHp()
+            && finalDamage >= defender.getCurrentHp()
+            && defender.getAbility().getSurvivesLethalHit().check(battle)) {
+            finalDamage = defender.getMaxHp() - 1;
+            endured = true;
+        }
+
         defender.takeDamage(finalDamage);
         battle.setLastDamageDealt(finalDamage);
         System.out.printf("  %s dealt %d damage to %s!%n", attacker.getName(), finalDamage, defender.getName());
+
+        if (endured) {
+            System.out.println("  " + defender.getName() + " endured the hit!");
+        }
     }
 }
