@@ -27,8 +27,23 @@ public class DirectDamage implements IEffect
     {
         Battler t = target.resolve(battle);
         int dmg   = (int) Math.max(1, amount.evaluate(battle));
+        boolean endured = false;
+
+        if (t.getCurrentHp() == t.getMaxHp()
+            && dmg >= t.getCurrentHp()
+            && t.getAbility().getSurvivesLethalHit().check(battle))
+        {
+            dmg = t.getMaxHp() - 1;
+            endured = true;
+        }
+
         t.takeDamage(dmg);
         battle.setLastDamageDealt(dmg);
         System.out.printf("  %s took %d direct damage!%n", t.getName(), dmg);
+
+        if (endured)
+        {
+            System.out.println("  " + t.getName() + " endured the hit!");
+        }
     }
 }
