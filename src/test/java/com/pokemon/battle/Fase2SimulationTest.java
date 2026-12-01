@@ -206,8 +206,10 @@ class Fase2SimulationTest
         assertTrue(burnPoisonOut.contains("PoisonedMon is hurt by poison! (-10 HP)"));
 
         // Toxic escalation: 160 max HP -> 10 (1/16), then 20 (2/16), then 30 (3/16) = 60 total HP over 3 rounds
-        Battler toxicVictim = new Battler("ToxicVictim", List.of(Element.NORMAL), 160, 50, 50, 50, 50, 50, 80, List.of(idle));
-        Battler healthySponger = new Battler("Sponger", List.of(Element.NORMAL), 500, 50, 50, 50, 50, 50, 70, List.of(idle));
+        Battler toxicVictim = new Battler("ToxicVictim", List.of(Element.NORMAL), 160, 50, 50, 50, 50, 50, 80,
+            List.of(idle), java.util.Collections.nCopies(1, 20));
+        Battler healthySponger = new Battler("Sponger", List.of(Element.NORMAL), 500, 50, 50, 50, 50, 50, 70,
+            List.of(idle), java.util.Collections.nCopies(1, 20));
         new BadlyPoison(new Defender()).apply(new Battle(healthySponger, toxicVictim, 42L));
         assertEquals(1, toxicVictim.getToxicCounter());
 
