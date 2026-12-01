@@ -83,7 +83,7 @@ usa.
 ### Funziona (verificato)
 
 - Caricamento di **16 Pokémon** da `pokemon.csv` e **38 mosse** da `MoveRegistry` (tutte raggiungibili dal roster CSV tranne `Struggle`, il fallback a PP esauriti; `PokemonLoaderTest`).
-- Suite JUnit 5 attiva: **15 classi di test, 97 test verdi** (`mvn test`).
+- Suite JUnit 5 attiva: **16 classi di test, 104 test verdi** (`mvn test`).
 - PP per slot su `Battler` (max/current), display `(corrente/max)` nel menu, spesa di 1 PP per mossa eseguita, rifiuto delle mosse a 0 PP e `Struggle` automatico (50 potenza, recoil 1/4 degli HP max) quando tutte le slot sono esaurite (`PowerPointsTest`).
 - Selezione del giocatore, CPU casuale diversa, ordine per Speed.
 - Modalità 1v1/2v2, scelta di 1–2 Pokémon per lato, switch volontario risolto prima delle mosse, sostituzione forzata al faint (prompt per il giocatore, automatica per la CPU) e vittoria solo a party esaurita (`PartySwitchTest`).
@@ -130,7 +130,8 @@ Non osservato o non verificabile con il terminale e il roster attuali:
 
 - Machop: sostituzione minima `CrossChop → JumpKick`; nessuna riga o statistica cambia.
 - Gengar: sostituzione minima `SwordsDance → ThunderWave`; nessuna riga o statistica cambia.
-- Le chiavi CSV e il formato a 14 colonne restano invariati.
+- Le chiavi CSV restano invariate; il formato è passato a 15 colonne con la colonna
+  `ability` in #36.
 
 ### Non funziona (bug del gioco aggiunto)
 
@@ -162,7 +163,7 @@ Non osservato o non verificabile con il terminale e il roster attuali:
 
 ### È vuoto (non implementato, non necessariamente un problema)
 
-- Abilità (`#36`; contratto #35 registrato in `docs/wayfinder/WAYFINDER-MAP-4.md`), `Cascade` dipendente per `TripleKick` (`#37`).
+- `Cascade` dipendente per `TripleKick` (`#37`).
 - Critici, oggetti, durata del meteo e mosse per `RAIN`/`SANDSTORM`/`HAIL`.
 - Salvataggi, caricamento partita, account.
 - Interfaccia web.
@@ -282,8 +283,9 @@ Completate e verificate in `main`:
 - **#33**: `HasBenchPokemon(ITarget)`, `ForceSwitch(ITarget)`, `Battle.getParty(ITarget)`/`switchTarget(ITarget, int)`, sincronizzazione dei riferimenti attivi in `BattleEngine` dopo ogni mezzo turno e salto della seconda azione se il difensore è stato forzato fuori; `Roar` (Normal, priorità `-6`, `WithPrecondition(new HasBenchPokemon(DEF), ...)`) assegnata a Onix in `pokemon.csv` (`PartySwitchTest`).
 - **#34**: `Battler` tiene `maxPp`/`currentPp` per slot (costruttore legacy a `DEFAULT_MAX_PP = 2`, costruttore esplicito con validazione), `HasPP(ITarget, slot)` (`ICondition<Battle>`), `Struggle` registrata (Normal, Physical, 50 potenza, recoil `DirectDamage(ATK, Quotient(MaxHP(ATK), Exactly(4)))`) e `BattleEngine` che mostra `(corrente/max)`, spende 1 PP, rifiuta le scelte a 0 PP, filtra la CPU e forza `Struggle` a moveset esaurito (`PowerPointsTest`; run `--seed 42` con Onix vs Pidgeot: slot a `0/2`, `Onix has no moves left!`, `Pidgeot used Struggle!` e 35 di recoil).
 - **#35**: contratto abilità registrato (solo documentazione, nessun codice di produzione): `Ability` immutabile a hook (`onEntry`, `blocksOhko`, `survivesLethalHit`) + `AbilityRegistry` + `Ability.NONE`, trigger di ingresso a inizio battaglia/switch/sostituzione con ordine per Speed, roster Sturdy (Onix), Intimidate (Pidgeot) e Drizzle (Lapras), 15ª colonna `ability` nel CSV. Dettagli e criteri di accettazione in `docs/wayfinder/WAYFINDER-MAP-4.md` e `docs/adr/0001-declarative-hook-bundle-abilities.md`; il CSV resta a 14 colonne fino a `#36`.
+- **#36**: abilità implementate. `com.pokemon.abilities.Ability` (hook bundle immutabile con `onEntry`, `blocksOhko`, `survivesLethalHit` e sentinella `Ability.NONE`) e `com.pokemon.data.AbilityRegistry` (`Sturdy`, `Intimidate`, `Drizzle`); `Battler` con costruttori `(moves, Ability)`/`(moves, maxPp, Ability)` e `getAbility()`; guardie passive in `OHKO` (`blocksOhko`), `FormulaDamage`/`DirectDamage` (`survivesLethalHit`: danno letale a HP pieni clampato a `maxHp - 1`, valore reale in `lastDamageDealt`); 4 punti `onEntry` in `BattleEngine` (inizio battaglia, switch volontario, switch forzato, sostituzione al faint) in ordine di Speed con tie-break seedato; `pokemon.csv` a 15 colonne (`Onix → Sturdy`, `Pidgeot → Intimidate`, `Lapras → Drizzle`, `-` per le altre 13) con compatibilità a 14 colonne in `PokemonLoader` (`AbilityTest`).
 
-Rimangono aperte in `#25`: `#36` (implementazione abilità), `#37` (`Cascade` dipendente per `TripleKick`), `#38` (sync finale Fase 4).
+Rimangono aperte in `#25`: `#37` (`Cascade` dipendente per `TripleKick`) e `#38` (sync finale Fase 4).
 
 ## Cosa non era stato verificato manualmente (risolto in JUnit 5)
 

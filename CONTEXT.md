@@ -28,7 +28,7 @@ roster, type chart, status rules and battle loop are additions needed to make it
 | Entry point | `com.pokemon.Main` |
 | Data | `src/main/resources/pokemon.csv` |
 | Dependencies | none at runtime; JUnit 5 is `test`-scoped |
-| Tests | 15 JUnit 5 classes, 97 tests (`mvn test`); the battle loop is still the integration test |
+| Tests | 16 JUnit 5 classes, 104 tests (`mvn test`); the battle loop is still the integration test |
 
 ## Build and run
 
@@ -81,14 +81,15 @@ They live in `com.pokemon.api`. Implementations live in `moves`, `attempts`, `ef
 
 | Package | Contents |
 |---|---|
-| `battle` | `Battle` (turn state), `Party` (active/bench), `Battler` (stats, status, moves), `TurnOrder`, `Element`, `Weather` |
+| `battle` | `Battle` (turn state), `Party` (active/bench), `Battler` (stats, status, moves, ability), `TurnOrder`, `Element`, `Weather` |
+| `abilities` | `Ability` (immutable hook bundle: `onEntry`, `blocksOhko`, `survivesLethalHit`, `Ability.NONE`) |
 | `moves` | `Move` leaf and the two `IMove` decorators |
 | `attempts` | `Attempt` leaf, `Cascade`, `Combo` |
 | `effects` | damage, status, healing, `Sequence`, `ConditionalEffect`, `NoEffect` |
 | `conditions` | logical, probabilistic, numeric, battler predicates, `For` |
 | `numbers` | constants, ranges, weighted dice, arithmetic, battle readouts |
 | `targets` | `Attacker`, `Defender` |
-| `data` | `MoveRegistry`, `PokemonLoader`, `TypeChart` |
+| `data` | `MoveRegistry`, `AbilityRegistry`, `PokemonLoader`, `TypeChart` |
 
 ## Composition instead of configuration
 
@@ -299,7 +300,25 @@ across issues #16–#24 with automated JUnit 5 tests and seeded deterministic CL
     `docs/wayfinder/WAYFINDER-MAP-4.md`; rationale in
     `docs/adr/0001-declarative-hook-bundle-abilities.md`. Implementation is #36; the runtime
     CSV still has 14 columns until then.
-12. **Current Test Coverage:** 15 JUnit 5 test classes, 97 passing tests (`mvn test`). Remaining Fase 4 tickets: `#36` (Abilities implementation), `#37` (dependent `Cascade` & `TripleKick`), and `#38` (final doc sync).
+12. **Ability Implementation (#36):**
+    `com.pokemon.abilities.Ability` is an immutable hook bundle (`name`, `onEntry`, `blocksOhko`,
+    `survivesLethalHit`) with `Ability.NONE` as the non-null `Battler` default;
+    `com.pokemon.data.AbilityRegistry` registers `Sturdy` (Onix: no entry effect, both guards
+    `true`), `Intimidate` (Pidgeot: `AttackStatChange(Defender, -15)`) and `Drizzle` (Lapras:
+    guarded `SetWeather(RAIN)`).
+    `Battler` gains `(moves, Ability)` and `(moves, maxPp, Ability)` constructors plus
+    `getAbility()`; both legacy constructors delegate with `Ability.NONE`.
+    `OHKO` consults `blocksOhko` (0 damage, `lastDamageDealt = 0`, immunity line);
+    `FormulaDamage` and `DirectDamage` consult `survivesLethalHit` at full HP and clamp the
+    damage to `maxHp - 1`, printing `endured the hit!` and recording the clamped value in
+    `lastDamageDealt`.
+    `BattleEngine` fires `onEntry` at four points (battle start, voluntary switch, forced
+    switch, faint replacement), faster-first by `getEffectiveSpeed()` with a seeded
+    `nextBoolean()` speed tie-break and no draw for distinct speeds.
+    `pokemon.csv` gains an optional 15th `ability` column (`-` = `Ability.NONE`), with
+    14-column backward compatibility in `PokemonLoader` (legacy rows load as `Ability.NONE`);
+    `PokemonLoader.parseRow` is public for row-level tests.
+13. **Current Test Coverage:** 16 JUnit 5 test classes, 104 passing tests (`mvn test`). Remaining Fase 4 tickets: `#37` (dependent `Cascade` & `TripleKick`) and `#38` (final doc sync).
 
 ### `LastDamageDealt` is targetless — as the video concludes
 
@@ -327,14 +346,16 @@ engine or the type chart, while a new *move mechanic* belongs in an `IMove` comp
 
 ## Adding a Pokémon
 
-Add one line to `src/main/resources/pokemon.csv`. The file has no header and 14 columns:
+Add one line to `src/main/resources/pokemon.csv`. The file has no header and 15 columns:
 
 ```text
 name, element1, element2-or-"-", maxHp, level, attack, defense,
-spAttack, spDefense, speed, move1, move2, move3, move4
+spAttack, spDefense, speed, move1, move2, move3, move4, ability-or-"-"
 ```
 
-Element names must match the `Element` enum; move keys must exist in `MoveRegistry`.
+Element names must match the `Element` enum; move keys must exist in `MoveRegistry`;
+ability keys must exist in `AbilityRegistry` (or `-` for none). Rows with only the first
+14 columns still load and get `Ability.NONE`.
 A malformed line is skipped with a message, so a typo costs one Pokémon, not the run.
 
 ## Roadmap: PokéAPI
