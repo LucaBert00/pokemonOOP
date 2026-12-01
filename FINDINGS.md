@@ -162,7 +162,7 @@ Non osservato o non verificabile con il terminale e il roster attuali:
 
 ### È vuoto (non implementato, non necessariamente un problema)
 
-- Abilità (`#35`–`#36`), `Cascade` dipendente per `TripleKick` (`#37`).
+- Abilità (`#36`; contratto #35 registrato in `docs/wayfinder/WAYFINDER-MAP-4.md`), `Cascade` dipendente per `TripleKick` (`#37`).
 - Critici, oggetti, durata del meteo e mosse per `RAIN`/`SANDSTORM`/`HAIL`.
 - Salvataggi, caricamento partita, account.
 - Interfaccia web.
@@ -281,8 +281,9 @@ Completate e verificate in `main`:
 - **#32**: `Party` (attivo + panchina, `switchTo`, `replaceFaintedActive`, `isDefeated`), `Battle` con una `Party` per lato e `switchAttacker`/`switchDefender` che azzerano `lastAttemptHit`/`lastDamageDealt`/`currentMoveElement`, `BattleEngine` con switch volontario prima delle mosse, sostituzione forzata (prompt per il giocatore, automatica per la CPU), fine battaglia solo a party esaurita, `Main` con scelta 1v1/2v2 (`PartySwitchTest`).
 - **#33**: `HasBenchPokemon(ITarget)`, `ForceSwitch(ITarget)`, `Battle.getParty(ITarget)`/`switchTarget(ITarget, int)`, sincronizzazione dei riferimenti attivi in `BattleEngine` dopo ogni mezzo turno e salto della seconda azione se il difensore è stato forzato fuori; `Roar` (Normal, priorità `-6`, `WithPrecondition(new HasBenchPokemon(DEF), ...)`) assegnata a Onix in `pokemon.csv` (`PartySwitchTest`).
 - **#34**: `Battler` tiene `maxPp`/`currentPp` per slot (costruttore legacy a `DEFAULT_MAX_PP = 2`, costruttore esplicito con validazione), `HasPP(ITarget, slot)` (`ICondition<Battle>`), `Struggle` registrata (Normal, Physical, 50 potenza, recoil `DirectDamage(ATK, Quotient(MaxHP(ATK), Exactly(4)))`) e `BattleEngine` che mostra `(corrente/max)`, spende 1 PP, rifiuta le scelte a 0 PP, filtra la CPU e forza `Struggle` a moveset esaurito (`PowerPointsTest`; run `--seed 42` con Onix vs Pidgeot: slot a `0/2`, `Onix has no moves left!`, `Pidgeot used Struggle!` e 35 di recoil).
+- **#35**: contratto abilità registrato (solo documentazione, nessun codice di produzione): `Ability` immutabile a hook (`onEntry`, `blocksOhko`, `survivesLethalHit`) + `AbilityRegistry` + `Ability.NONE`, trigger di ingresso a inizio battaglia/switch/sostituzione con ordine per Speed, roster Sturdy (Onix), Intimidate (Pidgeot) e Drizzle (Lapras), 15ª colonna `ability` nel CSV. Dettagli e criteri di accettazione in `docs/wayfinder/WAYFINDER-MAP-4.md` e `docs/adr/0001-declarative-hook-bundle-abilities.md`; il CSV resta a 14 colonne fino a `#36`.
 
-Rimangono aperte in `#25`: `#35`–`#36` (abilità), `#37` (`Cascade` dipendente per `TripleKick`), `#38` (sync finale Fase 4).
+Rimangono aperte in `#25`: `#36` (implementazione abilità), `#37` (`Cascade` dipendente per `TripleKick`), `#38` (sync finale Fase 4).
 
 ## Cosa non era stato verificato manualmente (risolto in JUnit 5)
 
