@@ -3,6 +3,7 @@ package com.pokemon.battle;
 import com.pokemon.api.IMove;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,12 +34,26 @@ public class Battler
     private int toxicCounter = 0;
 
     // ── Moves ─────────────────────────────────────────────────────────────────
-    private final List<IMove> moves;
+    /** PP every move slot starts with unless a constructor supplies explicit values. */
+    public static final int DEFAULT_MAX_PP = 2;
+
+    private final List<IMove>   moves;
+    private final List<Integer> maxPp;
+    private final List<Integer> currentPp;
 
     // ── Constructor ───────────────────────────────────────────────────────────
     public Battler(String name, List<Element> elements, int maxHp, int level,
                    int attack, int defense, int spAttack, int spDefense,
                    int speed, List<IMove> moves)
+    {
+        this(name, elements, maxHp, level, attack, defense, spAttack, spDefense,
+             speed, moves, defaultPp(moves));
+    }
+
+    /** Builds a battler whose move slots start with the given max PP (one value per move). */
+    public Battler(String name, List<Element> elements, int maxHp, int level,
+                   int attack, int defense, int spAttack, int spDefense,
+                   int speed, List<IMove> moves, List<Integer> maxPp)
     {
         this.name           = name;
         this.elements       = new ArrayList<>(elements);
@@ -51,6 +66,25 @@ public class Battler
         this.spDefense      = spDefense;
         this.speed          = speed;
         this.moves          = new ArrayList<>(moves);
+        this.maxPp          = new ArrayList<>(maxPp);
+        if (this.maxPp.size() != this.moves.size())
+        {
+            throw new IllegalArgumentException("maxPp must hold one value per move: "
+                + this.maxPp.size() + " vs " + this.moves.size());
+        }
+        for (Integer pp : this.maxPp)
+        {
+            if (pp == null || pp < 0)
+            {
+                throw new IllegalArgumentException("maxPp values must be non-negative, got " + pp);
+            }
+        }
+        this.currentPp = new ArrayList<>(this.maxPp);
+    }
+
+    private static List<Integer> defaultPp(List<IMove> moves)
+    {
+        return Collections.nCopies(moves.size(), DEFAULT_MAX_PP);
     }
 
     // ── Combat helpers ────────────────────────────────────────────────────────
@@ -180,6 +214,37 @@ public class Battler
     }
 
     public List<IMove>   getMoves()                     { return moves; }
+
+    // ── Power Points ──
+    public int getMaxPp(int slot)     { return maxPp.get(slot); }
+    public int getCurrentPp(int slot) { return currentPp.get(slot); }
+    public boolean hasPp(int slot)    { return currentPp.get(slot) > 0; }
+
+    /** True while at least one move slot still has PP. */
+    public boolean hasAnyPp()
+    {
+        for (int pp : currentPp)
+        {
+            if (pp > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Spends one PP from the slot holding {@code move}; a no-op for moves outside
+     * this battler's moveset (e.g. {@code Struggle}).
+     */
+    public void spendPp(IMove move)
+    {
+        int slot = moves.indexOf(move);
+        if (slot >= 0 && currentPp.get(slot) > 0)
+        {
+            currentPp.set(slot, currentPp.get(slot) - 1);
+        }
+    }
 
     /** Visual HP bar for terminal display. */
     public String hpBar()

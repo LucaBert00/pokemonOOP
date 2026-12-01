@@ -23,7 +23,9 @@ class MajorStatusTest
 {
     private static Battler battlerWithMoves(String name, Element element, int speed, List<IMove> moves)
     {
-        return new Battler(name, List.of(element), 500, 50, 60, 60, 60, 60, speed, moves);
+        // 40 PP: these fixtures repeat one slot for many rounds and must not reach Struggle.
+        return new Battler(name, List.of(element), 500, 50, 60, 60, 60, 60, speed, moves,
+            java.util.Collections.nCopies(moves.size(), 40));
     }
 
     @Test

@@ -34,7 +34,9 @@ class ResidualDamageTest
 
     private static Battler battler(String name, Element element, int maxHp, int speed, List<IMove> moves)
     {
-        return new Battler(name, List.of(element), maxHp, 50, 60, 60, 60, 60, speed, moves);
+        // 20 PP: the 16-round residual fixtures must not exhaust their single slot.
+        return new Battler(name, List.of(element), maxHp, 50, 60, 60, 60, 60, speed, moves,
+            java.util.Collections.nCopies(moves.size(), 20));
     }
 
     private static String runEngine(Battler player, Battler cpu, String scriptedChoices, long seed)

@@ -89,6 +89,8 @@ class PokemonLoaderTest {
         }
 
         List<String> missingKeys = MoveRegistry.keys().stream()
+                // Struggle is the exhausted-moveset fallback and never occupies a CSV slot.
+                .filter(key -> !key.equals("Struggle"))
                 .filter(key -> !reachable.contains(MoveRegistry.get(key)))
                 .sorted()
                 .toList();

@@ -48,8 +48,10 @@ class PartySwitchTest
 
     private static Battler battler(String name, int maxHp, int speed, List<IMove> moves)
     {
+        // 20 PP per slot: these fixtures repeat moves across many rounds.
         return new Battler(name, List.of(Element.NORMAL), maxHp, 50,
-            100, 100, 100, 100, speed, moves);
+            100, 100, 100, 100, speed, moves,
+            java.util.Collections.nCopies(moves.size(), 20));
     }
 
     private static Scanner scanner(String input)

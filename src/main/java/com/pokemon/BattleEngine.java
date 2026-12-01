@@ -6,10 +6,14 @@ import com.pokemon.battle.Battler;
 import com.pokemon.battle.Party;
 import com.pokemon.battle.TurnOrder;
 import com.pokemon.battle.Weather;
+import com.pokemon.conditions.HasPP;
 import com.pokemon.conditions.Probability;
+import com.pokemon.data.MoveRegistry;
 import com.pokemon.moves.Move;
 import com.pokemon.moves.WithApplicability;
 import com.pokemon.moves.WithPrecondition;
+import com.pokemon.targets.Attacker;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
@@ -89,7 +93,7 @@ public class BattleEngine
 
             // Simultaneous blind selection: collect both choices before executing either
             RoundAction playerAction = promptPlayerAction();
-            IMove cpuMove            = pickCpuMove(cpu.getMoves());
+            IMove cpuMove            = pickCpuMove();
 
             Battle battle;
 
@@ -191,6 +195,7 @@ public class BattleEngine
         }
 
         System.out.println(attacker.getName() + " used " + moveName(move) + "!");
+        attacker.spendPp(move);
         move.execute(battle);
         syncActives();
     }
@@ -297,10 +302,23 @@ public class BattleEngine
         }
     }
 
-    // ── CPU AI (random) ───────────────────────────────────────────────────────
-    private IMove pickCpuMove(List<IMove> moves)
+    // ── CPU AI (random among moves that still have PP) ────────────────────────
+    private IMove pickCpuMove()
     {
-        return moves.get(random.nextInt(moves.size()));
+        List<IMove> moves = cpu.getMoves();
+        List<IMove> usable = new ArrayList<>();
+        for (int i = 0; i < moves.size(); i++)
+        {
+            if (cpu.hasPp(i))
+            {
+                usable.add(moves.get(i));
+            }
+        }
+        if (usable.isEmpty())
+        {
+            return MoveRegistry.get("Struggle");
+        }
+        return usable.get(random.nextInt(usable.size()));
     }
 
     // ── Player action prompt (move or voluntary switch) ───────────────────────
@@ -312,9 +330,18 @@ public class BattleEngine
 
         System.out.println("\n  What will " + player.getName() + " do?");
 
+        if (!player.hasAnyPp() && !canSwitch)
+        {
+            System.out.println("  " + player.getName() + " has no moves left!");
+            return RoundAction.ofMove(MoveRegistry.get("Struggle"));
+        }
+
+        Battle selectionView = new Battle(playerParty, cpuParty, random);
+
         for (int i = 0; i < moves.size(); i++)
         {
-            System.out.printf("    [%d] %s%n", i + 1, moveName(moves.get(i)));
+            System.out.printf("    [%d] %s (%d/%d)%n", i + 1, moveName(moves.get(i)),
+                player.getCurrentPp(i), player.getMaxPp(i));
         }
         if (canSwitch)
         {
@@ -336,6 +363,12 @@ public class BattleEngine
 
                 if (choice >= 1 && choice <= moves.size())
                 {
+                    if (!new HasPP(new Attacker(), choice - 1).check(selectionView))
+                    {
+                        System.out.printf("  %s has no PP left!%n", moveName(moves.get(choice - 1)));
+                        System.out.print("  > ");
+                        continue;
+                    }
                     return RoundAction.ofMove(moves.get(choice - 1));
                 }
                 if (canSwitch && choice == switchChoice)

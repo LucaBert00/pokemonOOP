@@ -505,6 +505,19 @@ public class MoveRegistry
             )
         ));
 
+        // Struggle — the exhausted-moveset fallback; 50 power, 1/4 max HP recoil
+        registry.put("Struggle", new Move(
+            "Struggle",
+            Element.NORMAL,
+            new Attempt(
+                "Struggle",
+                new Sequence(
+                    new FormulaDamage(new Exactly(50), MoveCategory.PHYSICAL),
+                    new DirectDamage(ATK, new Quotient(new MaxHP(ATK), new Exactly(4)))
+                )
+            )
+        ));
+
         // Roar — priority -6; forces defender to switch, fails if defender has no healthy bench
         registry.put("Roar", new WithPrecondition(
             new HasBenchPokemon(DEF),
