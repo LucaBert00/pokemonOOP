@@ -1,5 +1,6 @@
 package com.pokemon.battle;
 
+import com.pokemon.api.ITarget;
 import java.util.Objects;
 import java.util.Random;
 
@@ -88,6 +89,29 @@ public class Battle
     {
         defenderParty.switchTo(index);
         resetVolatileState();
+    }
+
+    /** Switches the active Pokémon on the party matching {@code target}. */
+    public void switchTarget(ITarget target, int index)
+    {
+        getParty(target).switchTo(index);
+        resetVolatileState();
+    }
+
+    /** Returns the party whose active Pokémon matches {@code target}. */
+    public Party getParty(ITarget target)
+    {
+        Objects.requireNonNull(target, "target must not be null");
+        Battler resolved = target.resolve(this);
+        if (resolved == getAttacker())
+        {
+            return attackerParty;
+        }
+        if (resolved == getDefender())
+        {
+            return defenderParty;
+        }
+        throw new IllegalArgumentException("Resolved battler is not active in this battle: " + resolved);
     }
 
     private void resetVolatileState()
