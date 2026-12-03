@@ -28,7 +28,7 @@ roster, type chart, status rules and battle loop are additions needed to make it
 | Entry point | `com.pokemon.Main` |
 | Data | `src/main/resources/pokemon.csv` |
 | Dependencies | none at runtime; JUnit 5 is `test`-scoped |
-| Tests | 16 JUnit 5 classes, 104 tests (`mvn test`); the battle loop is still the integration test |
+| Tests | 16 JUnit 5 classes, 107 tests (`mvn test`); the battle loop is still the integration test |
 
 ## Build and run
 
@@ -120,7 +120,7 @@ flowchart LR
 | Move | Shape | Idea |
 |---|---|---|
 | Tackle | `Move → Attempt` | The leaf case. |
-| Triple Kick | `Move → Cascade(3 × Attempt)` | Each hit rolls; a miss stops the chain. |
+| Triple Kick | `Move → Cascade(3 indexed Attempts)` | Each hit rolls at 90%; base power escalates 10 → 20 → 30; a miss or defender faint stops the chain. |
 | Body Slam | `Move → Attempt → Sequence(damage, ConditionalEffect(30%, Paralysis))` | Effects compose into a tree. |
 | Fury Attack | `Move → Combo(accuracy, Weighted, damage)` | The hit count is an `INumber`, resolved lazily. |
 | Thunder Wave | `WithApplicability(WithPrecondition(Move))` | The video's order; the code nests the two the other way (see Fidelity notes). |
@@ -150,8 +150,10 @@ so arithmetic nests without limit. The same two moves appear in effects (`Sequen
 
 The distinction the video stresses: a decorator holds **one** component and adds a
 responsibility before or after delegating; a composite holds **many** and treats them as
-a group. `WithPrecondition` wraps one move. `Cascade` holds a list of attempts. Both
-implement the interface they hold.
+a group. `WithPrecondition` wraps one move. `Cascade` groups attempts and implements the
+same interface. It keeps its varargs and list constructors for fixed attempts and also
+accepts `(maxHits, IntFunction<IAttempt>)` for zero-based, step-generated attempts. It
+checks for a fainted defender before each step, then stops immediately after a miss.
 
 ## Fidelity notes
 
@@ -318,7 +320,7 @@ across issues #16–#24 with automated JUnit 5 tests and seeded deterministic CL
     `pokemon.csv` gains an optional 15th `ability` column (`-` = `Ability.NONE`), with
     14-column backward compatibility in `PokemonLoader` (legacy rows load as `Ability.NONE`);
     `PokemonLoader.parseRow` is public for row-level tests.
-13. **Current Test Coverage:** 16 JUnit 5 test classes, 104 passing tests (`mvn test`). Remaining Fase 4 tickets: `#37` (dependent `Cascade` & `TripleKick`) and `#38` (final doc sync).
+13. **Current Test Coverage:** 16 JUnit 5 test classes, 107 passing tests (`mvn test`). Remaining Fase 4 ticket: `#38` (final doc sync).
 
 ### `LastDamageDealt` is targetless — as the video concludes
 

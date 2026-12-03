@@ -39,7 +39,10 @@ librerie di Maven/Jansi, non dal progetto.
 - `Move(name, element, attempt)`.
 - `Attempt(animation, accuracy, onHit, onMiss, after)` con overload che usa `NoEffect`
   per gli slot vuoti.
-- `Cascade`: ferma la catena al primo miss.
+- `Cascade`: mantiene i costruttori varargs/lista per tentativi fissi e aggiunge
+  `(maxHits, IntFunction<IAttempt>)` per tentativi indicizzati; si ferma al primo miss o
+  prima del passo successivo se il difensore è fainted. `TripleKick` usa tre passi a
+  potenza base 10 → 20 → 30, con accuratezza 90% per calcio.
 - `Combo`: un solo tiro di accuratezza, conteggio da `INumber`, effetto ripetuto.
 - `Sequence`, `ConditionalEffect`, `NoEffect`.
 - `For` come lifting da `ICondition<Battler>` a `ICondition<Battle>`.
@@ -83,7 +86,7 @@ usa.
 ### Funziona (verificato)
 
 - Caricamento di **16 Pokémon** da `pokemon.csv` e **38 mosse** da `MoveRegistry` (tutte raggiungibili dal roster CSV tranne `Struggle`, il fallback a PP esauriti; `PokemonLoaderTest`).
-- Suite JUnit 5 attiva: **16 classi di test, 104 test verdi** (`mvn test`).
+- Suite JUnit 5 attiva: **16 classi di test, 107 test verdi** (`mvn test`).
 - PP per slot su `Battler` (max/current), display `(corrente/max)` nel menu, spesa di 1 PP per mossa eseguita, rifiuto delle mosse a 0 PP e `Struggle` automatico (50 potenza, recoil 1/4 degli HP max) quando tutte le slot sono esaurite (`PowerPointsTest`).
 - Selezione del giocatore, CPU casuale diversa, ordine per Speed.
 - Modalità 1v1/2v2, scelta di 1–2 Pokémon per lato, switch volontario risolto prima delle mosse, sostituzione forzata al faint (prompt per il giocatore, automatica per la CPU) e vittoria solo a party esaurita (`PartySwitchTest`).
@@ -163,7 +166,6 @@ Non osservato o non verificabile con il terminale e il roster attuali:
 
 ### È vuoto (non implementato, non necessariamente un problema)
 
-- `Cascade` dipendente per `TripleKick` (`#37`).
 - Critici, oggetti, durata del meteo e mosse per `RAIN`/`SANDSTORM`/`HAIL`.
 - Salvataggi, caricamento partita, account.
 - Interfaccia web.
@@ -284,8 +286,9 @@ Completate e verificate in `main`:
 - **#34**: `Battler` tiene `maxPp`/`currentPp` per slot (costruttore legacy a `DEFAULT_MAX_PP = 2`, costruttore esplicito con validazione), `HasPP(ITarget, slot)` (`ICondition<Battle>`), `Struggle` registrata (Normal, Physical, 50 potenza, recoil `DirectDamage(ATK, Quotient(MaxHP(ATK), Exactly(4)))`) e `BattleEngine` che mostra `(corrente/max)`, spende 1 PP, rifiuta le scelte a 0 PP, filtra la CPU e forza `Struggle` a moveset esaurito (`PowerPointsTest`; run `--seed 42` con Onix vs Pidgeot: slot a `0/2`, `Onix has no moves left!`, `Pidgeot used Struggle!` e 35 di recoil).
 - **#35**: contratto abilità registrato (solo documentazione, nessun codice di produzione): `Ability` immutabile a hook (`onEntry`, `blocksOhko`, `survivesLethalHit`) + `AbilityRegistry` + `Ability.NONE`, trigger di ingresso a inizio battaglia/switch/sostituzione con ordine per Speed, roster Sturdy (Onix), Intimidate (Pidgeot) e Drizzle (Lapras), 15ª colonna `ability` nel CSV. Dettagli e criteri di accettazione in `docs/wayfinder/WAYFINDER-MAP-4.md` e `docs/adr/0001-declarative-hook-bundle-abilities.md`; il CSV resta a 14 colonne fino a `#36`.
 - **#36**: abilità implementate. `com.pokemon.abilities.Ability` (hook bundle immutabile con `onEntry`, `blocksOhko`, `survivesLethalHit` e sentinella `Ability.NONE`) e `com.pokemon.data.AbilityRegistry` (`Sturdy`, `Intimidate`, `Drizzle`); `Battler` con costruttori `(moves, Ability)`/`(moves, maxPp, Ability)` e `getAbility()`; guardie passive in `OHKO` (`blocksOhko`), `FormulaDamage`/`DirectDamage` (`survivesLethalHit`: danno letale a HP pieni clampato a `maxHp - 1`, valore reale in `lastDamageDealt`); 4 punti `onEntry` in `BattleEngine` (inizio battaglia, switch volontario, switch forzato, sostituzione al faint) in ordine di Speed con tie-break seedato; `pokemon.csv` a 15 colonne (`Onix → Sturdy`, `Pidgeot → Intimidate`, `Lapras → Drizzle`, `-` per le altre 13) con compatibilità a 14 colonne in `PokemonLoader` (`AbilityTest`).
+- **#37**: `Cascade` mantiene i costruttori esistenti e supporta `Cascade(int maxHits, IntFunction<IAttempt>)`, generando ogni tentativo per indice e fermandosi su miss o faint del difensore; `TripleKick` usa i passi fisici 10/20/30 al 90% ciascuno; tre test deterministici coprono escalation e arresto dopo miss al primo o secondo calcio (`VideoDslMovesTest`). Nel run terminale `--seed 42` contro Pidgeot con `Intimidate`, due calci connessi hanno inflitto 7 e 13 danni prima del miss; la suite verifica anche il caso con tutti e tre i calci connessi. Il run è proseguito fino al faint. Suite: 16 classi, 107 test verdi.
 
-Rimangono aperte in `#25`: `#37` (`Cascade` dipendente per `TripleKick`) e `#38` (sync finale Fase 4).
+Rimane aperta in `#25`: `#38` (sync finale Fase 4).
 
 ## Cosa non era stato verificato manualmente (risolto in JUnit 5)
 
