@@ -63,16 +63,16 @@ public class MoveRegistry
             )
         ));
 
-        // 3. Triple Kick  (Chapter 29) — Cascade of 3 attempts, 10/20/30 damage
+        // 3. Triple Kick  (Chapter 29) — Cascade of 3 escalating attempts, 10/20/30 damage
         registry.put("TripleKick", new Move(
             "Triple Kick", Element.FIGHTING,
             new Cascade(
-                new Attempt("Kick", new Probability<>(0.90),
-                    new FormulaDamage(new Exactly(10), MoveCategory.PHYSICAL)),
-                new Attempt("Kick", new Probability<>(0.90),
-                    new FormulaDamage(new Exactly(20), MoveCategory.PHYSICAL)),
-                new Attempt("Kick", new Probability<>(0.90),
-                    new FormulaDamage(new Exactly(30), MoveCategory.PHYSICAL))
+                3,
+                step -> new Attempt(
+                    "Kick",
+                    new Probability<>(0.90),
+                    new FormulaDamage(new Exactly((step + 1) * 10), MoveCategory.PHYSICAL)
+                )
             )
         ));
 
