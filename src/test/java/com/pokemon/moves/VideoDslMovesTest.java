@@ -2,6 +2,7 @@ package com.pokemon.moves;
 
 import com.pokemon.api.IMove;
 import com.pokemon.attempts.Attempt;
+import com.pokemon.attempts.Cascade;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Element;
@@ -14,6 +15,9 @@ import com.pokemon.conditions.Or;
 import com.pokemon.conditions.Probability;
 import com.pokemon.data.MoveRegistry;
 import com.pokemon.effects.DirectDamage;
+import com.pokemon.effects.FormulaDamage;
+import com.pokemon.effects.MoveCategory;
+import com.pokemon.effects.NoEffect;
 import com.pokemon.effects.SetHP;
 import com.pokemon.numbers.ConditionalNumber;
 import com.pokemon.numbers.CurrentHP;
@@ -27,7 +31,10 @@ import com.pokemon.targets.Defender;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -487,5 +494,137 @@ class VideoDslMovesTest
         assertEquals(56, poisonedDamage);
         assertEquals(56, badlyPoisonedDamage);
         assertEquals(29, burnedDamage);
+    }
+
+    private static List<Integer> parseHitDamages(String stdout)
+    {
+        List<Integer> damages = new ArrayList<>();
+        Matcher matcher = Pattern.compile("dealt (\\d+) damage to").matcher(stdout);
+        while (matcher.find())
+        {
+            damages.add(Integer.parseInt(matcher.group(1)));
+        }
+        return damages;
+    }
+
+    private static int countOccurrences(String text, String token)
+    {
+        int count = 0;
+        int idx = 0;
+        while ((idx = text.indexOf(token, idx)) != -1)
+        {
+            count++;
+            idx += token.length();
+        }
+        return count;
+    }
+
+    private static long findTripleKickSeed(int expectedConnectedHits)
+    {
+        IMove tripleKick = MoveRegistry.get("TripleKick");
+        for (long seed = 0L; seed < 10_000L; seed++)
+        {
+            Battler atk = battler("Machop", Element.FIGHTING, 200, 200, 50, 35);
+            Battler def = battler("Snorlax", Element.NORMAL, 1000, 1000, 50, 30);
+            Battle battle = new Battle(atk, def, seed);
+            String out = captureStdout(() -> tripleKick.execute(battle));
+            List<Integer> hits = parseHitDamages(out);
+            if (hits.size() == expectedConnectedHits && !battle.isLastAttemptHit())
+            {
+                return seed;
+            }
+        }
+        throw new AssertionError("No seed found in [0, 10000) for connected hits = " + expectedConnectedHits);
+    }
+
+    @Test
+    void cascadeEscalatesDamageAcrossThreeHitsWhenAllStepsConnect()
+    {
+        Battler attacker = battler("Machop", Element.FIGHTING, 200, 200, 50, 35);
+        Battler defender = battler("Snorlax", Element.NORMAL, 1000, 1000, 50, 30);
+        Battle battle = new Battle(attacker, defender, 42L);
+
+        List<Integer> stepDamages = new ArrayList<>();
+        Cascade escalatingCascade = new Cascade(
+            3,
+            step -> new Attempt(
+                "Kick",
+                new Probability<>(1.0),
+                new FormulaDamage(new Exactly((step + 1) * 10), MoveCategory.PHYSICAL),
+                new NoEffect(),
+                b -> stepDamages.add((int) b.getLastDamageDealt())
+            )
+        );
+
+        String out = captureStdout(() -> escalatingCascade.execute(battle));
+
+        assertTrue(battle.isLastAttemptHit());
+        assertEquals(3, countOccurrences(out, "*Kick*"));
+        assertEquals(3, stepDamages.size());
+        assertTrue(stepDamages.get(0) > 0, "Hit 1 damage must be positive");
+        assertTrue(stepDamages.get(1) > stepDamages.get(0),
+            "Hit 2 (" + stepDamages.get(1) + ") must exceed Hit 1 (" + stepDamages.get(0) + ")");
+        assertTrue(stepDamages.get(2) > stepDamages.get(1),
+            "Hit 3 (" + stepDamages.get(2) + ") must exceed Hit 2 (" + stepDamages.get(1) + ")");
+        assertEquals(
+            stepDamages.get(0) + stepDamages.get(1) + stepDamages.get(2),
+            1000 - defender.getCurrentHp()
+        );
+    }
+
+    @Test
+    void tripleKickEscalatesAcrossAllThreeHitsUnderSeed42()
+    {
+        IMove tripleKick = MoveRegistry.get("TripleKick");
+        Battler attacker = battler("Machop", Element.FIGHTING, 200, 200, 50, 35);
+        Battler defender = battler("Snorlax", Element.NORMAL, 1000, 1000, 50, 30);
+        Battle battle = new Battle(attacker, defender, 42L);
+
+        String out = captureStdout(() -> tripleKick.execute(battle));
+        List<Integer> hitDamages = parseHitDamages(out);
+
+        assertTrue(battle.isLastAttemptHit(), "All 3 kicks must connect under seed 42L");
+        assertEquals(3, countOccurrences(out, "*Kick*"));
+        assertEquals(3, hitDamages.size());
+        assertTrue(hitDamages.get(0) > 0);
+        assertTrue(hitDamages.get(1) > hitDamages.get(0),
+            "Kick 2 (" + hitDamages.get(1) + ") must deal more damage than Kick 1 (" + hitDamages.get(0) + ")");
+        assertTrue(hitDamages.get(2) > hitDamages.get(1),
+            "Kick 3 (" + hitDamages.get(2) + ") must deal more damage than Kick 2 (" + hitDamages.get(1) + ")");
+        assertEquals(
+            hitDamages.get(0) + hitDamages.get(1) + hitDamages.get(2),
+            1000 - defender.getCurrentHp()
+        );
+    }
+
+    @Test
+    void tripleKickHaltsImmediatelyWhenFirstOrSecondKickMisses()
+    {
+        IMove tripleKick = MoveRegistry.get("TripleKick");
+
+        // Case 1: Kick 1 misses -> halts immediately, 0 damage, only 1 *Kick* rolled
+        long kick1MissSeed = findTripleKickSeed(0);
+        Battler atk1 = battler("Machop", Element.FIGHTING, 200, 200, 50, 35);
+        Battler def1 = battler("Snorlax", Element.NORMAL, 1000, 1000, 50, 30);
+        Battle battle1 = new Battle(atk1, def1, kick1MissSeed);
+
+        String out1 = captureStdout(() -> tripleKick.execute(battle1));
+        assertFalse(battle1.isLastAttemptHit());
+        assertEquals(1, countOccurrences(out1, "*Kick*"));
+        assertEquals(0, parseHitDamages(out1).size());
+        assertEquals(1000, def1.getCurrentHp());
+
+        // Case 2: Kick 1 hits, Kick 2 misses -> halts immediately after Kick 2, Kick 3 never rolled
+        long kick2MissSeed = findTripleKickSeed(1);
+        Battler atk2 = battler("Machop", Element.FIGHTING, 200, 200, 50, 35);
+        Battler def2 = battler("Snorlax", Element.NORMAL, 1000, 1000, 50, 30);
+        Battle battle2 = new Battle(atk2, def2, kick2MissSeed);
+
+        String out2 = captureStdout(() -> tripleKick.execute(battle2));
+        List<Integer> hits2 = parseHitDamages(out2);
+        assertFalse(battle2.isLastAttemptHit());
+        assertEquals(2, countOccurrences(out2, "*Kick*"));
+        assertEquals(1, hits2.size());
+        assertEquals(hits2.get(0), 1000 - def2.getCurrentHp());
     }
 }
