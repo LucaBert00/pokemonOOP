@@ -19,88 +19,10 @@ changing the model, and the two transcript files when a behaviour needs its sour
 
 ```powershell
 mvn -q compile                                            # fast check
-mvn test                                                  # run JUnit 5 test suite
+mvn test                                                  # run JUnit 5 test suite (16 classes, 107 tests)
 mvn -q clean package                                      # build the executable JAR
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar              # play (Java 27+)
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42    # deterministic battle
-```
-
-If `java` on `PATH` is older than 27, use the JDK Maven used:
-`& "$env:JAVA_HOME\bin\java" -jar target/PokemonOOP-1.0-SNAPSHOT.jar`.
-
-## Non-negotiables
-
-- **Java 27, zero runtime dependencies.** Production code (`src/main/java/`) and the packaged 
-  JAR have zero external dependencies; `test`-scoped JUnit 5 (`org.junit.jupiter:junit-jupiter`) 
-  in `pom.xml` is standard for automated verification.
-- **The DSL is the design.** `com.pokemon.api` defines six interfaces; variation is a new
-  implementation or a new composition, never a branch on a move name, type or string.
-- **`Move` stays data.** It holds name, element, attempt and priority, and delegates execution.
-  Mechanics belong in `IAttempt` / `IEffect` / `ICondition` / `INumber` (`BattleEngine` prints
-  the used line).
-- **No null for absence.** Use `NoEffect` (or another null object) for empty slots.
-- **Do not restructure working code** to make a small change fit. Add the smallest
-  implementation that solves the case.
-
-## Where changes go
-
-| Change | Location |
-|---|---|
-| A new move | `data/MoveRegistry` static block |
-| A new Pokémon | `src/main/resources/pokemon.csv` (14 columns, no header) |
-| New damage/status/heal behaviour | `effects/`, implement `IEffect` |
-| New predicate | `conditions/`, implement `ICondition` |
-| New computed value | `numbers/`, implement `INumber` |
-| New hit/miss pattern | `attempts/`, implement `IAttempt` |
-| New check wrapping a move | `moves/`, implement `IMove` |
-| Turn order, status gates, win condition | `BattleEngine` |
-| Type effectiveness | `data/TypeChart` |
-
-Before adding a class, check whether an existing composite already expresses the idea
-(`Sequence`, `ConditionalEffect`, `And`, `Or`, `Not`, `Sum`, `Product`, `Max`,
-`ConditionalNumber`, `Cascade`, `Combo`, `For`). Most "new mechanics" are compositions.
-
-## Verification
-
-1. `mvn test` and `mvn -q compile` must pass.
-2. Build and run the JAR (optionally with `--seed <long>`). Drive a full turn: choose a Pokémon, 
-   choose a move, read the output. For a decorated move, confirm the menu name and the failure message.
-3. If a change touches damage, status or turn order, play until a faint.
-4. Report anything you could not verify. Do not claim a behaviour works because the code
-   looks right.
-
-Issue #14 completed Fase 1 remediation (with Gengar keeping `ThunderWave` in place of
-`SwordsDance`), issue #16 introduced `Battle`-owned seeded randomness and the JUnit 5 harness,
-issue #26 restored `CrossChop` on Machop and exposed all registered moves in `pokemon.csv`,
-and issue #31 added `Weather` state with `HasWeather` and `SetWeather`.
-
-This repository has no web UI, so Playwright is not part of normal verification. If it is
-used (for example to research the videos), its output lives in `.playwright-mcp/`, which
-is ignored and must never be committed or pushed.
-
-## Documentation
-
-- `TRANSCRIPT-01-*.md` and `TRANSCRIPT-02-*.md` are immutable evidence. Never modify, rewrite,
-  or delete them.
-- **`CONTEXT.md` and `FINDINGS.md` must be kept up to date on every issue whenever anything
-  changes.** Record only truly important information useful for resolving future issues
-  (new DSL types/overloads, engine contracts, architectural decisions, open bugs/limits,
-  and updated counts); avoid trivial noise.
-- `CONTEXT.md` is the architecture source of truth. Update it when the type map, package
-  layout, contracts, or known deviations change.
-- The known deviations in `CONTEXT.md` are intentional and unfixed. Do not "clean them up"
-  unless the task asks for it.
-- Delete obsolete or duplicate `.md` files instead of leaving stale documentation in the repo.
-
-## Git
-
-- One issue per session: resolve exactly one GitHub issue, then stop.
-- When the issue's implementation and verification are complete, close the GitHub issue
-  before finishing the session.
-- **Mandatory separate doc commit and push per issue:** When resolving an issue and modifying
-  the codebase, make 1–2 focused commits for the code/tests and push them to `origin/main`,
-  and **always include an additional, separate commit — with its own separate push — to update
-  `CONTEXT.md` and `FINDINGS.md`** whenever anything changes. This must be done every single
-  time so the context/findings docs remain current with every push.
-- Keep `origin/main` green after every push: if you commit a failing Red test, push it together with the fix that makes it pass.
-- Keep `target/`, `out/`, IDE files and `.playwright-mcp/` out of version control.
+If java on PATH is older than 27, use the JDK Maven used:& "$env:JAVA_HOME\bin\java" -jar target/PokemonOOP-1.0-SNAPSHOT.jar.Non-negotiablesJava 27, zero runtime dependencies. Production code (src/main/java/) and the packagedJAR have zero external dependencies; test-scoped JUnit 5 (org.junit.jupiter:junit-jupiter)in pom.xml is standard for automated verification.The DSL is the design. com.pokemon.api defines six interfaces; variation is a newimplementation or a new composition, never a branch on a move name, type, ability name, or string.Move stays data. It holds name, element, attempt and priority, and delegates execution.Mechanics belong in IAttempt / IEffect / ICondition / INumber (BattleEngine printsthe used line).No null for absence. Use NoEffect, Ability.NONE, or MajorStatus.NONE for empty slots.Do not restructure working code to make a small change fit. Add the smallestimplementation that solves the case.Package layout & where changes goProduction packages under src/main/java/com/pokemon/:api/ — the six core DSL interfaces (IMove, IAttempt, IEffect, ICondition, INumber, ITarget)abilities/ — Ability immutable hook bundle (onEntry, blocksOhko, survivesLethalHit, Ability.NONE)moves/ — Move leaf and IMove decorators (WithPrecondition, WithApplicability)attempts/ — Attempt leaf and multi-hit composites (Cascade, Combo)effects/ — damage, status, healing, weather, switching, Sequence, ConditionalEffect, NoEffectconditions/ — boolean combinators, For, Probability, status/type/level/weather/bench/PP predicatesnumbers/ — constants, battle readouts, Between, Weighted, arithmetic, Max, ConditionalNumbertargets/ — Attacker, Defenderbattle/ — Battle, Party, Battler, TurnOrder, Element, MajorStatus, Weatherdata/ — MoveRegistry, AbilityRegistry, PokemonLoader, TypeChartRoot (com.pokemon) — Main (CLI startup, --seed, 1v1/2v2 party selection) and BattleEngine (round loop)ChangeLocationA new movedata/MoveRegistry static blockA new abilitydata/AbilityRegistry static block (using abilities/Ability)A new Pokémonsrc/main/resources/pokemon.csv (15 columns, no header; 14-column rows still load with Ability.NONE)New damage/status/heal/field behavioureffects/, implement IEffectNew predicateconditions/, implement IConditionNew computed valuenumbers/, implement INumberNew hit/miss patternattempts/, implement IAttemptNew check wrapping a movemoves/, implement IMoveParty/bench/weather/battler statebattle/ (Party, Battle, Battler, Weather)Turn order, status gates, PP, switching, entry hooksBattleEngine1v1 / 2v2 CLI selection & --seed flagsMainType effectivenessdata/TypeChartBefore adding a class, check whether an existing composite already expresses the idea(Sequence, ConditionalEffect, And, Or, Not, Sum, Product, Quotient, Max,ConditionalNumber, Cascade, Combo, For). Most "new mechanics" are compositions.Verificationmvn test (16 JUnit 5 test classes, 107 tests) and mvn -q clean package must pass with 0 failures and 0 errors.Run the JAR (optionally with --seed <long>). Drive a full battle: select battle mode ([1] 1v1 or [2] 2v2), pick 1 or 2 Pokémon, choose moves (current/max PP) or [n] Switch Pokémon (and replacement on faint in 2v2), and verify menu names, ability entry effects, and failure messages.If a change touches damage, status, abilities, switching, or turn order, play until a party faints.Report anything you could not verify. Do not claim a behaviour works because the codelooks right.Fases 1–4 (#1–#38) are complete, with Battle-owned seeded randomness, Level-50 stat scaling, Physical/Special splits, mutually exclusive major statuses, 1v1/2v2 parties and switching, weather, per-slot PP + Struggle, declarative Ability hooks, and complete video DSL coverage in pokemon.csv.This repository has no web UI, so Playwright is not part of normal verification. If it isused (for example to research the videos), its output lives in .playwright-mcp/, whichis ignored and must never be committed or pushed.DocumentationTRANSCRIPT-01-*.md and TRANSCRIPT-02-*.md are immutable evidence. Never modify, rewrite,or delete them.CONTEXT.md and FINDINGS.md must be kept up to date on every issue whenever anything
+changes. Record only truly important information useful for resolving future issues(new DSL types/overloads, engine contracts, architectural decisions, open bugs/limits,and updated counts); avoid trivial noise.CONTEXT.md is the architecture source of truth. Update it when the type map, packagelayout, contracts, or known deviations change.The known deviations and scope limits in CONTEXT.md are intentional unless a task explicitly asks to change them.Delete obsolete or duplicate .md files instead of leaving stale documentation in the repo.GitOne issue per session: resolve exactly one GitHub issue, then stop.When the issue's implementation and verification are complete, close the GitHub issuebefore finishing the session.Mandatory separate doc commit and push per issue: When resolving an issue and modifyingthe codebase, make 1–2 focused commits for the code/tests and push them to origin/main,and always include an additional, separate commit — with its own separate push — to update
+CONTEXT.md and FINDINGS.md whenever anything changes. This must be done every singletime so the context/findings docs remain current with every push.Keep origin/main green after every push: if you commit a failing Red test, push it together with the fix that makes it pass.Keep target/, out/, IDE files and .playwright-mcp/ out of version control.
