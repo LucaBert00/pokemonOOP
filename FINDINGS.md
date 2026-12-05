@@ -2,7 +2,7 @@
 
 Audit del progetto rispetto a `TRANSCRIPT-01-rebuilding-pokemon-with-oop.md` e
 `TRANSCRIPT-02-accidentally-used-design-patterns.md`, con stato del codice, scelte
-architetturali, limiti noti e storico delle fasi completate (Fase 1–4).
+architetturali, limiti noti e storico delle fasi completate (Fase 1–4) e in corso (Fase 5).
 
 Il progetto è **fedele nell'architettura e nei contratti DSL**. Tutte le primitive della
 lavagna e dei due video (`TRANSCRIPT-01` e `TRANSCRIPT-02`) sono implementate, collegate
@@ -96,7 +96,7 @@ La struttura dei package è pulita e priva di `switch` o `instanceof` sul nome d
 Note architetturali per eventuali estensioni future:
 
 - **`Battle` come contesto mutabile di turno** (`lastAttemptHit`, `lastDamageDealt`, `currentMoveElement`, `weather`): mantiene i combinatori disaccoppiati; va preservato evitando accoppiamenti diretti alla UI.
-- **CSV vs Database / PokéAPI:** il CSV a 15 colonne (16 righe, 38 mosse, 3 abilità) è adeguato al dominio attuale. Un eventuale futuro `PokeApiPokemonSource` / `PokeApiMoveCatalog` potrà produrre gli stessi oggetti del DSL mantenendo `pokemon.csv` come fallback offline.
+- **CSV vs Catalogo JSON / PokéAPI:** il CSV a 15 colonne (16 righe, 38 mosse, 3 abilità) resta il fallback offline. L'audit primario di Fase 5 (`#40`, `docs/research/pokeapi-v2-payload-audit.md`) conferma che uno snapshot JSON normalizzato generato offline da `PokeAPI/api-data` pesa **~0.72–1.10 MB** su disco (**~195–325 KB** nel JAR) e consente di compilare ~48%–54% delle mosse main-series a piena fedeltà sulle primitive DSL attuali.
 
 ## Storico delle fasi completate
 
@@ -134,3 +134,7 @@ Note architetturali per eventuali estensioni future:
 - **`#35` & `#36`:** Contratto (`docs/adr/0001-declarative-hook-bundle-abilities.md` / `WAYFINDER-MAP-4.md`) e implementazione di `Ability` (`onEntry`, `blocksOhko`, `survivesLethalHit`, `Ability.NONE`), `AbilityRegistry` (`Sturdy` su `Onix`, `Intimidate` su `Pidgeot`, `Drizzle` su `Lapras`), 4 trigger `onEntry` in `BattleEngine` ordinati per Speed e CSV a 15 colonne retrocompatibile (`AbilityTest`).
 - **`#37`:** `Cascade(int maxHits, IntFunction<IAttempt>)` con arresto su miss o faint del difensore e `TripleKick` autentico a potenza crescente `10/20/30` su `Machop` (`VideoDslMovesTest`).
 - **`#38`:** Sincronizzazione finale di `AGENTS.md`, `CONTEXT.md` e `FINDINGS.md` con `HEAD` (16 classi di test JUnit 5, 107 test verdi).
+
+### Fase 5 — JSON Catalog & PokéAPI Integration (in corso, map `#39`)
+
+- **`#40`:** Audit primario dei payload PokéAPI v2 (`pokemon`, `pokemon-species`, `move`, `ability`) e confronto REST live vs. `PokeAPI/api-data` registrato in `docs/research/pokeapi-v2-payload-audit.md` (sblocca `#42` e `#43`).
