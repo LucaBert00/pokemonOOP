@@ -185,14 +185,13 @@ spAttack, spDefense, speed, move1, move2, move3, move4, ability-or-"-"
 
 Element names must match the `Element` enum; move keys must exist in `MoveRegistry`; ability keys must exist in `AbilityRegistry` (or `-` for `Ability.NONE`). Rows with only the first 14 columns still load and get `Ability.NONE`. A malformed line is skipped with a message, so a typo costs one Pokémon, not the run.
 
-## Roadmap: PokéAPI
+## Roadmap: Fase 5 — JSON Catalog & PokéAPI Integration (`#39`)
 
-`src/main/resources/API.txt` points at [https://pokeapi.co/](https://pokeapi.co/). The intended next step is to replace the hand-written roster with a loader that produces the same objects:
+`src/main/resources/API.txt` points at [https://pokeapi.co/](https://pokeapi.co/). The primary-source payload and snapshot audit (`#40`) is recorded in [`docs/research/pokeapi-v2-payload-audit.md`](docs/research/pokeapi-v2-payload-audit.md) and establishes the inputs for `#42` (normalized schemas & ADR-0002) and `#43` (Hybrid DSL Move Compiler):
 
-- fetch species, stats, and moves from PokéAPI;
-- map stats and types onto `Battler` and `Element`;
-- map each API move onto an `IMove` composition, reusing the registry where possible;
-- cache responses and keep the CSV as the offline fallback.
+- **Three-tier identity:** enumerate `pokemon-species` (`1..1025`) and resolve battle stats/types/abilities/learnsets via `varieties[is_default == true].pokemon` (`1,351` total `pokemon` entries); key internally by ASCII slugs (`deoxys-normal`, `nidoran-f`, `mr-mime`) and store English `displayName` separately.
+- **Offline snapshot over live runtime fetch:** build normalized JSON snapshots offline from `PokeAPI/api-data` (honoring PokéAPI's Fair Use Policy and Cloudflare WAF rules), keeping `pokemon.csv` as the offline fallback. Estimated footprint is **~0.72–1.10 MB uncompressed** (**~195–325 KB** deflated inside the JAR).
+- **Hybrid DSL compilation:** existing `com.pokemon.api` primitives compile **~48%–54%** of ~919 main-series moves at full fidelity (`damage`, major-status `ailment`/`damage+ailment`, `damage+heal`, `heal`, `ohko`, `force-switch`, Attack-only stat deltas, plus curated `MoveRegistry` overrides), with explicit fallbacks for unsupported categories and `meta == null` rows; `/ability/{id}` exposes prose only, so ability hooks remain declarative in `AbilityRegistry` (ADR-0001).
 
 The DSL should not change. If the API needs a new mechanic, add an implementation of an existing interface; if it only needs new data, add a loader. That boundary is the point of the design.
 
