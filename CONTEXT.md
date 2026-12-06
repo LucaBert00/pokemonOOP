@@ -25,11 +25,11 @@ additions needed to make it playable.
 | | |
 |---|---|
 | Language | Java 27 |
-| Build | Maven (`pom.xml`), executable JAR |
+| Build | Maven (`pom.xml`), self-contained shaded executable JAR (`maven-shade-plugin`) |
 | Entry point | `com.pokemon.Main` |
 | Data | `src/main/resources/pokemon.csv` (16 species, 15 columns) |
 | Registries | `MoveRegistry` (38 moves), `AbilityRegistry` (3 abilities) |
-| Dependencies | none at runtime; JUnit 5 (`5.14.2`) is `test`-scoped |
+| Dependencies | `com.google.code.gson:gson` (`2.11.0`) as the sole runtime dependency; JUnit 5 (`5.14.2`) is `test`-scoped |
 | Tests | 16 JUnit 5 classes, 107 passing tests (`mvn test`) |
 
 ## Build and run
@@ -192,6 +192,7 @@ Element names must match the `Element` enum; move keys must exist in `MoveRegist
 - **Three-tier identity:** enumerate `pokemon-species` (`1..1025`) and resolve battle stats/types/abilities/learnsets via `varieties[is_default == true].pokemon` (`1,351` total `pokemon` entries); key internally by ASCII slugs (`deoxys-normal`, `nidoran-f`, `mr-mime`) and store English `displayName` separately.
 - **Offline snapshot over live runtime fetch:** build normalized JSON snapshots offline from `PokeAPI/api-data` (honoring PokéAPI's Fair Use Policy and Cloudflare WAF rules), keeping `pokemon.csv` as the offline fallback. Estimated footprint is **~0.72–1.10 MB uncompressed** (**~195–325 KB** deflated inside the JAR).
 - **Hybrid DSL compilation:** existing `com.pokemon.api` primitives compile **~48%–54%** of ~919 main-series moves at full fidelity (`damage`, major-status `ailment`/`damage+ailment`, `damage+heal`, `heal`, `ohko`, `force-switch`, Attack-only stat deltas, plus curated `MoveRegistry` overrides), with explicit fallbacks for unsupported categories and `meta == null` rows; `/ability/{id}` exposes prose only, so ability hooks remain declarative in `AbilityRegistry` (ADR-0001).
+- **Packaging & JSON runtime (`#41`):** `com.google.code.gson:gson` (`2.11.0`) is configured as the sole runtime dependency in `pom.xml`, and `maven-shade-plugin` (`3.6.0`) packages `target/PokemonOOP-1.0-SNAPSHOT.jar` as a self-contained runnable uber-JAR (`Main-Class: com.pokemon.Main`), unblocking `#44`.
 
 The DSL should not change. If the API needs a new mechanic, add an implementation of an existing interface; if it only needs new data, add a loader. That boundary is the point of the design.
 

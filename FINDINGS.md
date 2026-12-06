@@ -13,9 +13,9 @@ sono aggiunte dichiarate del gioco attorno al DSL.
 
 ## JDK 27
 
-Il progetto gira su Java 27 con zero dipendenze runtime.
+Il progetto gira su Java 27 con `com.google.code.gson:gson` (`2.11.0`) come unica dipendenza runtime, impacchettata nel JAR eseguibile tramite `maven-shade-plugin`.
 
-- `pom.xml`: `<maven.compiler.release>27</maven.compiler.release>`, JUnit 5 (`5.14.2`) in scope `test`.
+- `pom.xml`: `<maven.compiler.release>27</maven.compiler.release>`, `com.google.code.gson:gson` (`2.11.0`) come unica dipendenza runtime, JUnit 5 (`5.14.2`) in scope `test`, `maven-shade-plugin` (`3.6.0`) con `Main-Class: com.pokemon.Main`.
 - `CONTEXT.md` e `AGENTS.md`: allineati a Java 27 e ai comandi di build/test/run.
 - `mvn test` e `mvn -q clean package`: passano con 0 errori e 0 fallimenti (`major version: 71`).
 - Supporto CLI per `--seed <long>` (`--seed=<long>`) per battaglie 1v1 e 2v2 completamente riproducibili.
@@ -138,3 +138,4 @@ Note architetturali per eventuali estensioni future:
 ### Fase 5 — JSON Catalog & PokéAPI Integration (in corso, map `#39`)
 
 - **`#40`:** Audit primario dei payload PokéAPI v2 (`pokemon`, `pokemon-species`, `move`, `ability`) e confronto REST live vs. `PokeAPI/api-data` registrato in `docs/research/pokeapi-v2-payload-audit.md` (sblocca `#42` e `#43`).
+- **`#41`:** Aggiunta `com.google.code.gson:gson` (`2.11.0`) come unica dipendenza runtime in `pom.xml` e configurato `maven-shade-plugin` (`3.6.0`, `Main-Class: com.pokemon.Main`, `createDependencyReducedPom=false`) per costruire un JAR eseguibile autonomo (`java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42` senza flag di classpath; sblocca `#44`).
