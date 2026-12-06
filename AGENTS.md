@@ -35,7 +35,7 @@ On Windows PowerShell: `& "$env:JAVA_HOME\bin\java" -jar target/PokemonOOP-1.0-S
 
 ## Non-negotiables
 
-- **Java 27, zero runtime dependencies.** Production code (`src/main/java/`) and the packaged JAR have zero external dependencies; test-scoped JUnit 5 (`org.junit.jupiter:junit-jupiter`) in `pom.xml` is standard for automated verification.
+- **Java 27, minimal runtime dependency (`Gson`).** Production code (`src/main/java/`) uses only `com.google.code.gson:gson` at runtime, shaded into the self-contained executable JAR via `maven-shade-plugin` (zero external classpath flags); test-scoped JUnit 5 (`org.junit.jupiter:junit-jupiter`) in `pom.xml` is standard for automated verification.
 - **The DSL is the design.** `com.pokemon.api` defines six interfaces; variation is a new implementation or a new composition, never a branch on a move name, type, ability, or string.
 - **`Move` stays data.** It holds name, element, attempt, and priority, and delegates execution. Mechanics belong in `IAttempt` / `IEffect` / `ICondition` / `INumber` (`BattleEngine` prints the used line).
 - **No `null` for absence.** Use `NoEffect`, `MajorStatus.NONE`, `Weather.NONE`, and `Ability.NONE` for empty slots.
