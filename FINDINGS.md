@@ -10,6 +10,7 @@ nei registry (`MoveRegistry`, `AbilityRegistry`) e raggiungibili da almeno una s
 giocabile in `pokemon.csv` (con `Struggle` come fallback automatico a PP esauriti).
 Roster, type chart, status mutuamente esclusivi, abilità, meteo, PP e battle loop 1v1/2v2
 sono aggiunte dichiarate del gioco attorno al DSL.
+- **#42:** Locked normalized JSON catalog schemas (`pokemon.json`, `moves.json`, `abilities.json`), Species-vs-Form identity (`formSlug`), lowercase kebab-case slugs with `camelCase` JSON fields, offline Snapshot vs. `--sync-pokeapi` Cache, sync-time `curated-overrides.json` (with purely algorithmic Option B deferred for future evolution), and permanent `pokemon.csv` retirement in `docs/adr/0002-normalized-json-catalog-and-identity.md` plus living root `GLOSSARY.md` (unblocks #43 and #44).
 
 ## JDK 27
 

@@ -202,3 +202,8 @@ The DSL should not change. If the API needs a new mechanic, add an implementatio
 2. Video 1 transcript, chapters `00:04`–`00:36` for the types and `01:00`–`01:06` for the two object graphs.
 3. Video 2 transcript, chapters `00:40`–`36:16` for the pattern names.
 4. `MoveRegistry` and `AbilityRegistry`, with the transcripts open beside them.
+
+## Catalog & Domain Model Decisions (ADR-0002)
+
+- **Architecture record:** [docs/adr/0002-normalized-json-catalog-and-identity.md](docs/adr/0002-normalized-json-catalog-and-identity.md) locks the normalized JSON catalog schemas (`src/main/resources/data/{pokemon,moves,abilities}.json`), `camelCase` JSON fields, lowercase ASCII kebab-case entity slugs, `UPPER_SNAKE_CASE` closed Java enums (`Element`, `MoveCategory`), one default mechanical Form per Species (`1..1025`, keyed by `formSlug`), raw `baseStats` with load-time Level-50 scaling, authentic catalog `pp`, Passive Ability fallback, offline Snapshot vs. `--sync-pokeapi` disk Cache, and retirement/deletion of `pokemon.csv` in `#44`.
+- **Domain vocabulary:** [GLOSSARY.md](GLOSSARY.md) defines the canonical living domain language (`Species`, `Form`, `Cosmetic Form`, `Catalog`, `Snapshot`, `Cache`, `Active Ability`, `Passive Ability`, `Curated Move`).
