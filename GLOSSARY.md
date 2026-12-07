@@ -45,3 +45,11 @@ _Avoid_: Stub Ability, Unimplemented Ability, Null Ability
 **Curated Move**:
 A move whose bespoke battle mechanics are hand-authored directly in the domain model rather than derived from generic Catalog attributes.
 _Avoid_: Hardcoded Move, Special Case
+
+**Compiled Move**:
+A cataloged move whose battle behavior is generated strictly from its Catalog attributes without losing any of its effects.
+_Avoid_: Generated Move, Auto Move, Parsed Move
+
+**Unsupported Move**:
+A cataloged move whose mechanics rely on battle rules not yet modeled by the engine, preserved by name as an inert move rather than partially approximated.
+_Avoid_: Stub Move, Broken Move, Null Move, Degraded Move
