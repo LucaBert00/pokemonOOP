@@ -207,3 +207,10 @@ The DSL should not change. If the API needs a new mechanic, add an implementatio
 
 - **Architecture record:** [docs/adr/0002-normalized-json-catalog-and-identity.md](docs/adr/0002-normalized-json-catalog-and-identity.md) locks the normalized JSON catalog schemas (`src/main/resources/data/{pokemon,moves,abilities}.json`), `camelCase` JSON fields, lowercase ASCII kebab-case entity slugs, `UPPER_SNAKE_CASE` closed Java enums (`Element`, `MoveCategory`), one default mechanical Form per Species (`1..1025`, keyed by `formSlug`), raw `baseStats` with load-time Level-50 scaling, authentic catalog `pp`, Passive Ability fallback, offline Snapshot vs. `--sync-pokeapi` disk Cache, and retirement/deletion of `pokemon.csv` in `#44`.
 - **Domain vocabulary:** [GLOSSARY.md](GLOSSARY.md) defines the canonical living domain language (`Species`, `Form`, `Cosmetic Form`, `Catalog`, `Snapshot`, `Cache`, `Active Ability`, `Passive Ability`, `Curated Move`).
+
+#### ADR-0003 — Hybrid DSL Move Compiler Contract (#43)
+- Three strict compilation tiers (`CURATED`, `COMPILED`, `UNSUPPORTED`; no degraded partial-effect moves).
+- `CURATED`: all 38 Fase 4 moves (kebab-case slugs) plus weather setters (`rain-dance`, `sandstorm`, `hail`, `snowscape`) take precedence over generic compilation while reading authentic `pp` from `moves.json`.
+- `COMPILED`: 100% exact compilation via existing `com.pokemon.api` primitives (`damage`, 5 major-status `ailment` with inferred `WithApplicability` outside `WithPrecondition`, `heal`, `damage+ailment`, `damage+heal`, `ohko`, `force-switch`, and Attack-only `statChanges` via `change * 10`).
+- `UNSUPPORTED`: compiles to an inert DSL `Move` (`Attempt(NoEffect)`) so `BattleEngine` stays null-free and branch-free; `--sync-pokeapi` skips `UNSUPPORTED` moves unless a species has zero playable moves.
+- Full 1:1 `-6..+6` multi-stat stages and unmodeled secondary/volatile mechanics (flinch, crit stages, volatile ailments, terrains, hazards/screens, uncurated unique moves) are deferred to a follow-up Wayfinder map.
