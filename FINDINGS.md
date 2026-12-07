@@ -140,3 +140,8 @@ Note architetturali per eventuali estensioni future:
 
 - **`#40`:** Audit primario dei payload PokéAPI v2 (`pokemon`, `pokemon-species`, `move`, `ability`) e confronto REST live vs. `PokeAPI/api-data` registrato in `docs/research/pokeapi-v2-payload-audit.md` (sblocca `#42` e `#43`).
 - **`#41`:** Aggiunta `com.google.code.gson:gson` (`2.11.0`) come unica dipendenza runtime in `pom.xml` e configurato `maven-shade-plugin` (`3.6.0`, `Main-Class: com.pokemon.Main`, `createDependencyReducedPom=false`) per costruire un JAR eseguibile autonomo (`java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42` senza flag di classpath; sblocca `#44`).
+
+#### Fase 5 — Contratto Hybrid DSL Move Compiler (#43, ADR-0003)
+- Contratto chiuso in `docs/adr/0003-hybrid-dsl-move-compiler.md` e `GLOSSARY.md`.
+- Classificazione rigorosa a 3 stati (`CURATED`, `COMPILED`, `UNSUPPORTED`), senza compilazione degradata: tutte le 38 mosse curate di Fase 4 + i weather setter (`rain-dance`, `sandstorm`, `hail`, `snowscape`) hanno precedenza sul catalogo; le mosse non ancora modellabili al 100% compilano a `Move(..., Attempt(NoEffect), priority)` e vengono escluse dai loadout di `--sync-pokeapi` salvo specie con 0 mosse giocabili.
+- Il porting 1:1 degli stat stage `-6..+6` su tutte le statistiche di combattimento e le meccaniche secondarie/volatili mancanti sono rimandati a una mappa Wayfinder dedicata post-Fase 5.
