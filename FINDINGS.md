@@ -7,7 +7,7 @@ architetturali, limiti noti e storico delle fasi completate (Fase 1–4) e in co
 Il progetto è **fedele nell'architettura e nei contratti DSL**. Tutte le primitive della
 lavagna e dei due video (`TRANSCRIPT-01` e `TRANSCRIPT-02`) sono implementate, collegate
 nei registry (`MoveRegistry`, `AbilityRegistry`) e raggiungibili da almeno una specie
-giocabile in `pokemon.csv` (con `Struggle` come fallback automatico a PP esauriti).
+giocabile in `src/main/resources/data/pokemon.json` (con `struggle` come fallback automatico a PP esauriti).
 Roster, type chart, status mutuamente esclusivi, abilità, meteo, PP e battle loop 1v1/2v2
 sono aggiunte dichiarate del gioco attorno al DSL.
 - **#42:** Locked normalized JSON catalog schemas (`pokemon.json`, `moves.json`, `abilities.json`), Species-vs-Form identity (`formSlug`), lowercase kebab-case slugs with `camelCase` JSON fields, offline Snapshot vs. `--sync-pokeapi` Cache, sync-time `curated-overrides.json` (with purely algorithmic Option B deferred for future evolution), and permanent `pokemon.csv` retirement in `docs/adr/0002-normalized-json-catalog-and-identity.md` plus living root `GLOSSARY.md` (unblocks #43 and #44).
@@ -72,9 +72,9 @@ Nota su Body Slam: il transcript a un certo punto dice "80%" per la paralisi, ma
 
 ### Funziona (verificato)
 
-- Caricamento di **16 Pokémon** da `pokemon.csv` (formato a **15 colonne** con colonna ability, retrocompatibile a 14 colonne) e **38 mosse** da `MoveRegistry`: ogni primitiva della lavagna e dei video è collegata e tutte le **37 mosse non-`Struggle`** sono assegnate ad almeno una specie in `pokemon.csv` (`PokemonLoaderTest`).
-- **3 abilità** registrate in `AbilityRegistry` e assegnate nel roster: `Sturdy` (`Onix`), `Intimidate` (`Pidgeot`), `Drizzle` (`Lapras`), più `Ability.NONE` per le altre 13 specie (`AbilityTest`).
-- Suite JUnit 5 attiva: **16 classi di test, 107 test verdi** (`mvn test`).
+- Caricamento di **16 Pokémon** da `src/main/resources/data/pokemon.json`, **38 mosse** da `moves.json` / `MoveRegistry` e **15 abilità** da `abilities.json` (slug kebab-case): tutte le **37 mosse non-`struggle`** sono assegnate ad almeno una specie nel catalogo (`PokemonLoaderTest`, `CatalogTest`).
+- **3 Active Ability** in `AbilityRegistry` (`sturdy` su `Onix`, `intimidate` su `Pidgeot`, `drizzle` su `Lapras`) + **Passive Ability fallback** (`new Ability(displayName, new NoEffect())`) per le altre 12 abilità catalogate (`AbilityTest`, `CatalogTest`).
+- Suite JUnit 5 attiva: **17 classi di test, 115 test verdi** (`mvn test`).
 - PP per slot su `Battler` (max/current), display `(corrente/max)` nel menu, spesa di 1 PP per mossa eseguita, rifiuto delle mosse a 0 PP e `Struggle` automatico (50 potenza fisica, recoil 1/4 degli HP max) quando tutte le slot sono esaurite (`PowerPointsTest`).
 - Modalità 1v1 e 2v2, scelta di 1–2 Pokémon per lato, switch volontario risolto prima delle mosse, `ForceSwitch` / `Roar`, sostituzione forzata al faint (prompt per il giocatore, automatica per la CPU) e vittoria solo a party esaurita (`PartySwitchTest`).
 - `Weather` persistente multi-round (`Weather`, `HasWeather`, `SetWeather`, `SunnyDay`, `SolarBeam`, `Drizzle`; `WeatherTest`, `AbilityTest`).
@@ -87,17 +87,17 @@ Nota su Body Slam: il transcript a un certo punto dice "80%" per la paralisi, ma
 2. **Limiti noti intenzionali post-Fase 4 (`#26`–`#38`):**
    - La CPU non effettua switch volontari e le taglie oltre 2v2 restano fuori scope (`#32`).
    - `CrashDamage` scrive su `battle.setLastDamageDealt(dmg)`: se chi attacca per primo manca `JumpKick` e sopravvive al crash nello stesso round di `Counter`, `Counter` legge il danno da crash come `LastDamageDealt`.
-   - Tutti i Pokémon in `pokemon.csv` sono a Livello 50: i rami `< Lv` e scaling `> 30%` di `Guillotine` (`#29`) sono coperti in JUnit ma non raggiungibili dal roster CSV.
+   - Tutti i Pokémon in `src/main/resources/data/pokemon.json` sono a Livello 50: i rami `< Lv` e scaling `> 30%` di `Guillotine` (`#29`) sono coperti in JUnit ma non raggiungibili dal roster del catalogo.
    - `Weather` (`#31`) persiste finché non viene sovrascritto (nessun contatore di durata turni); `SUN` (`SunnyDay`, `SolarBeam`) e `RAIN` (`Drizzle`) hanno attivatori collegati, mentre `SANDSTORM` e `HAIL` hanno enum, `HasWeather` e `SetWeather` pronti senza mosse dedicate.
 
 ## Struttura del progetto
 
-La struttura dei package è pulita e priva di `switch` o `instanceof` sul nome di mosse o abilità: `api` espone le sei interfacce; `abilities`, `moves`, `attempts`, `effects`, `conditions`, `numbers`, `targets` contengono le implementazioni per ruolo; `battle` gestisce lo stato (`Battle`, `Party`, `Battler`, `TurnOrder`, `Element`, `MajorStatus`, `Weather`); `data` gestisce `MoveRegistry`, `AbilityRegistry`, `PokemonLoader` e `TypeChart`; `Main` e `BattleEngine` governano l'applicazione terminale.
+La struttura dei package è pulita e priva di `switch` o `instanceof` sul nome di mosse o abilità: `api` espone le sei interfacce; `abilities`, `moves`, `attempts`, `effects`, `conditions`, `numbers`, `targets` contengono le implementazioni per ruolo; `battle` gestisce lo stato (`Battle`, `Party`, `Battler`, `TurnOrder`, `Element`, `MajorStatus`, `Weather`); `data` gestisce `Catalog` (e i record `PokemonEntry`, `MoveEntry`, `AbilityEntry`, `MoveMeta`, `StatChange`, `BaseStats`), `MoveRegistry`, `AbilityRegistry`, `PokemonLoader` e `TypeChart`; `Main` e `BattleEngine` governano l'applicazione terminale.
 
 Note architetturali per eventuali estensioni future:
 
 - **`Battle` come contesto mutabile di turno** (`lastAttemptHit`, `lastDamageDealt`, `currentMoveElement`, `weather`): mantiene i combinatori disaccoppiati; va preservato evitando accoppiamenti diretti alla UI.
-- **CSV vs Catalogo JSON / PokéAPI:** il CSV a 15 colonne (16 righe, 38 mosse, 3 abilità) resta il fallback offline. L'audit primario di Fase 5 (`#40`, `docs/research/pokeapi-v2-payload-audit.md`) conferma che uno snapshot JSON normalizzato generato offline da `PokeAPI/api-data` pesa **~0.72–1.10 MB** su disco (**~195–325 KB** nel JAR) e consente di compilare ~48%–54% delle mosse main-series a piena fedeltà sulle primitive DSL attuali.
+- **Catalogo JSON / PokéAPI (`#42`–`#44`):** `src/main/resources/data/{pokemon,moves,abilities}.json` è l'unico Snapshot offline (`pokemon.csv` ritirato in `#44`), con slug kebab-case, PP autentici e Passive Ability fallback. L'audit primario di Fase 5 (`#40`, `docs/research/pokeapi-v2-payload-audit.md`) conferma che uno snapshot JSON normalizzato generato offline da `PokeAPI/api-data` pesa **~0.72–1.10 MB** su disco (**~195–325 KB** nel JAR) e consente di compilare ~48%–54% delle mosse main-series a piena fedeltà sulle primitive DSL attuali.
 
 ## Storico delle fasi completate
 
@@ -140,6 +140,7 @@ Note architetturali per eventuali estensioni future:
 
 - **`#40`:** Audit primario dei payload PokéAPI v2 (`pokemon`, `pokemon-species`, `move`, `ability`) e confronto REST live vs. `PokeAPI/api-data` registrato in `docs/research/pokeapi-v2-payload-audit.md` (sblocca `#42` e `#43`).
 - **`#41`:** Aggiunta `com.google.code.gson:gson` (`2.11.0`) come unica dipendenza runtime in `pom.xml` e configurato `maven-shade-plugin` (`3.6.0`, `Main-Class: com.pokemon.Main`, `createDependencyReducedPom=false`) per costruire un JAR eseguibile autonomo (`java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42` senza flag di classpath; sblocca `#44`).
+- **`#44`:** Implementato `Catalog` (Gson loader, validazione schema/referenze/duplicati, lookup per `formSlug`/`speciesSlug`/`speciesId`/`displayName`), `MoveCategory.STATUS` (con guardia in `FormulaDamage`), migrati i 16 starter, 38 mosse e 15 abilità in `src/main/resources/data/*.json`, chiavi `MoveRegistry`/`AbilityRegistry` in kebab-case, PP autentici e Passive Ability fallback, ed eliminato `src/main/resources/pokemon.csv` (17 classi JUnit 5, 115 test verdi).
 
 #### Fase 5 — Contratto Hybrid DSL Move Compiler (#43, ADR-0003)
 - Contratto chiuso in `docs/adr/0003-hybrid-dsl-move-compiler.md` e `GLOSSARY.md`.
