@@ -27,10 +27,10 @@ additions needed to make it playable.
 | Language | Java 27 |
 | Build | Maven (`pom.xml`), self-contained shaded executable JAR (`maven-shade-plugin`) |
 | Entry point | `com.pokemon.Main` |
-| Data | `src/main/resources/pokemon.csv` (16 species, 15 columns) |
-| Registries | `MoveRegistry` (38 moves), `AbilityRegistry` (3 abilities) |
+| Data | `src/main/resources/data/{pokemon,moves,abilities}.json` (16 starter Forms, 38 moves, 15 abilities) |
+| Registries | `MoveRegistry` (38 kebab-case moves), `AbilityRegistry` (3 active kebab-case abilities + Passive Ability fallback) |
 | Dependencies | `com.google.code.gson:gson` (`2.11.0`) as the sole runtime dependency; JUnit 5 (`5.14.2`) is `test`-scoped |
-| Tests | 16 JUnit 5 classes, 107 passing tests (`mvn test`) |
+| Tests | 17 JUnit 5 classes, 115 passing tests (`mvn test`) |
 
 ## Build and run
 
@@ -55,7 +55,7 @@ The JAR is Java 27 bytecode (`maven.compiler.release=27`); run it with Java 27 o
 
 ## Composition instead of configuration
 
-There is no `switch` on move names or ability names anywhere. `MoveRegistry` and `AbilityRegistry` map keys to object graphs built from the same handful of types, and `pokemon.csv` refers to moves and abilities by key.
+There is no `switch` on move names or ability names anywhere. `MoveRegistry` and `AbilityRegistry` map lowercase kebab-case slugs to object graphs built from the same handful of types, and `src/main/resources/data/pokemon.json` refers to moves and abilities by slug.
 
 A leaf move is three objects:
 
@@ -133,7 +133,7 @@ The Fase 1 fidelity and output corrections are implemented and verified both in 
 
 ### Fase 4 DSL & engine extensions (completed, `#25`–`#38`)
 
-1. **Roster Reachability & `MoveRegistry.keys()` (`#26`):** `MoveRegistry.keys()` exposes all 38 registered keys; `PokemonLoaderTest` enforces that every key except `Struggle` is assigned to at least one species in `pokemon.csv`. `Machop` keeps `JumpKick` and restores `CrossChop`; `PainSplit` (`Gengar`), `SelfDestruct` (`Weezing`), `Counter` (`Onix`), `Psywave` (`Alakazam`), and `Endeavor` (`Pidgeot`) are all playable in the CLI.
+1. **Roster Reachability & `MoveRegistry.keys()` (`#26`):** `MoveRegistry.keys()` exposes all 38 registered keys; `PokemonLoaderTest` enforces that every slug except `struggle` is assigned to at least one species in `data/pokemon.json`. `Machop` keeps `jump-kick` and restores `cross-chop`; `pain-split` (`Gengar`), `self-destruct` (`Weezing`), `counter` (`Onix`), `psywave` (`Alakazam`), and `endeavor` (`Pidgeot`) are all playable in the CLI.
 2. **Default-Accuracy `Attempt` Overloads & `WithPrecondition` Overloads (`#27`):**
    - `Attempt` provides four constructors:
      - `Attempt(String animationName, ICondition<Battle> accuracy, IEffect onHit, IEffect onMiss, IEffect after)`
@@ -148,13 +148,13 @@ The Fase 1 fidelity and output corrections are implemented and verified both in 
 7. **1v1 & 2v2 Parties & Switching (`#32`):** `Party` holds one active `Battler` plus its bench (`getHealthyBench()`, `hasHealthyBench()`, `switchTo`, `replaceFaintedActive`, `isDefeated`). `Battle` keeps one `Party` per side (legacy 2-`Battler` constructors wrap single-member parties) and clears volatile round slots on switch. `BattleEngine` resolves a voluntary switch before the opponent's move, prompts the player to replace a fainted active while a healthy bench remains (auto-replacing for the CPU), and ends only when a whole party has fainted. `Main` prompts for 1v1 or 2v2 and picks 1 or 2 distinct Pokémon per side.
 8. **Bench Condition, Forced Switch & `Roar` (`#33`):** `HasBenchPokemon(ITarget)` (`ICondition<Battle>`) checks `battle.getParty(target).hasHealthyBench()`, and `ForceSwitch(ITarget)` (`IEffect`) switches the target's active Pokémon to a conscious bench teammate (selecting via `Battle` RNG when multiple exist) and prints `"  <name> was dragged out!"` (or `"  But it failed!"`). `Battle` exposes `getParty(ITarget)` and `switchTarget(ITarget, int)`, while `BattleEngine` fires `onEntry` on mid-turn defender changes, syncs active references after each half-turn, and cancels the second half-turn if the defender was forced out. `Roar` (Normal, priority `-6`, guarded by `WithPrecondition(new HasBenchPokemon(DEF), ...)`) is assigned to `Onix`.
 9. **Per-Slot PP, `HasPP` & `Struggle` (`#34`):** `Battler` tracks `maxPp`/`currentPp` parallel to moves (legacy constructors default every slot to `Battler.DEFAULT_MAX_PP = 2`; PP-aware constructors validate list size and non-negative values). `HasPP(ITarget, int slot)` (`ICondition<Battle>`) reads `battle.getParty(target).getActive().hasPp(slot)`. `BattleEngine` prints `[n] Name (current/max)`, spends 1 PP per executed move (`spendPp` is a no-op for `Struggle`), re-prompts on a 0-PP pick (`"  <move> has no PP left!"`), filters CPU choices to slots with PP, and falls back to `Struggle` (Normal, Physical, 50 power, 1/4 max-HP recoil via `DirectDamage(ATK, Quotient(MaxHP(ATK), Exactly(4)))`) when no PP remains (CPU always; player when no healthy bench exists).
-10. **Declarative Hook-Bundle `Ability` System (`#35`–`#36`):** `com.pokemon.abilities.Ability` is an immutable hook bundle (`name`, `onEntry` `IEffect`, `blocksOhko` `ICondition<Battle>`, `survivesLethalHit` `ICondition<Battle>`) with `Ability.NONE` as the non-null default on `Battler` (see `docs/adr/0001-declarative-hook-bundle-abilities.md` and `docs/wayfinder/WAYFINDER-MAP-4.md`). `AbilityRegistry` registers `Sturdy` (`Onix`: blocks OHKO and survives lethal hits from full HP at 1 HP), `Intimidate` (`Pidgeot`: `AttackStatChange(Defender, -15)`), and `Drizzle` (`Lapras`: guarded `SetWeather(RAIN)`). `OHKO` checks `blocksOhko`; `FormulaDamage` and `DirectDamage` clamp lethal hits from full HP to `maxHp - 1`, record the clamped damage in `lastDamageDealt`, and print `"  <name> endured the hit!"`. `BattleEngine` fires `onEntry` at battle start, voluntary switch, forced switch, and faint replacement (faster-first by `getEffectiveSpeed()` with seeded `nextBoolean()` tie-break). `pokemon.csv` uses 15 columns (`-` = `Ability.NONE`) with 14-column backward compatibility in `PokemonLoader`.
+10. **Declarative Hook-Bundle `Ability` System (`#35`–`#36`):** `com.pokemon.abilities.Ability` is an immutable hook bundle (`name`, `onEntry` `IEffect`, `blocksOhko` `ICondition<Battle>`, `survivesLethalHit` `ICondition<Battle>`) with `Ability.NONE` as the non-null default on `Battler` (see `docs/adr/0001-declarative-hook-bundle-abilities.md` and `docs/wayfinder/WAYFINDER-MAP-4.md`). `AbilityRegistry` registers `Sturdy` (`Onix`: blocks OHKO and survives lethal hits from full HP at 1 HP), `Intimidate` (`Pidgeot`: `AttackStatChange(Defender, -15)`), and `Drizzle` (`Lapras`: guarded `SetWeather(RAIN)`). `OHKO` checks `blocksOhko`; `FormulaDamage` and `DirectDamage` clamp lethal hits from full HP to `maxHp - 1`, record the clamped damage in `lastDamageDealt`, and print `"  <name> endured the hit!"`. `BattleEngine` fires `onEntry` at battle start, voluntary switch, forced switch, and faint replacement (faster-first by `getEffectiveSpeed()` with seeded `nextBoolean()` tie-break). Originally loaded via 15-column `pokemon.csv` (retired in `#44` in favor of `src/main/resources/data/*.json`).
 11. **Escalating `Cascade` & Authentic `TripleKick` (`#37`) + Doc Sync (`#38`):** `Cascade` adds `Cascade(int maxHits, IntFunction<IAttempt> stepFactory)` alongside `Cascade(IAttempt...)` and `Cascade(List<IAttempt>)`, stopping immediately on a miss or defender faint. `TripleKick` uses 3 physical steps at 90% accuracy with escalating base power `10 -> 20 -> 30` (on `Machop`). All 16 JUnit 5 test classes (107 tests) pass, and `AGENTS.md`, `CONTEXT.md`, and `FINDINGS.md` are synchronized with `HEAD`.
 
 ### Known edge cases & scope limits
 
 - `CrashDamage` writes self-inflicted crash damage to `battle.setLastDamageDealt(dmg)`, so if the faster attacker misses `JumpKick` and survives while the defender uses `Counter` in the same round, `Counter` reads the crash damage as `LastDamageDealt`.
-- All species in `pokemon.csv` are Level 50, so `Guillotine`'s `< Lv` failure and `> 30%` scaling branches are verified in JUnit rather than from CSV matchups.
+- All species in `src/main/resources/data/pokemon.json` are Level 50, so `Guillotine`'s `< Lv` failure and `> 30%` scaling branches are verified in JUnit rather than from catalog matchups.
 - `Weather` has no turn-duration counter (persists until overwritten); `SUN` (`SunnyDay`, `SolarBeam`) and `RAIN` (`Drizzle`) are wired, while `SANDSTORM` and `HAIL` have enum/condition/effect support without dedicated moves yet.
 - The CPU does not switch voluntarily, and party sizes above 2 are out of scope.
 
@@ -164,35 +164,43 @@ The Fase 1 fidelity and output corrections are implemented and verified both in 
 
 ### Additions that are not deviations
 
-`TypeChart`, the full status set, `Ability` / `AbilityRegistry`, `Weather`, `Party`, per-slot PP, `pokemon.csv`, `PokemonLoader`, `BattleEngine`, end-of-round residual damage, and the terminal UI are not in the videos. They are the game around the DSL. Keep them out of the DSL's type map: a new *rule* may belong in the engine or the type chart, while a new *move or ability mechanic* belongs in an `IMove` or `Ability` composition.
+`TypeChart`, the full status set, `Ability` / `AbilityRegistry`, `Weather`, `Party`, per-slot PP, `Catalog` (`src/main/resources/data/*.json`), `PokemonLoader`, `BattleEngine`, end-of-round residual damage, and the terminal UI are not in the videos. They are the game around the DSL. Keep them out of the DSL's type map: a new *rule* may belong in the engine or the type chart, while a new *move or ability mechanic* belongs in an `IMove` or `Ability` composition.
 
 ## Adding a move
 
 1. Compose it in the static block of `MoveRegistry` from existing parts.
-2. Give it a key; that key is what `pokemon.csv` stores.
+2. Give it a lowercase kebab-case slug; that slug is what `src/main/resources/data/moves.json` and `pokemon.json` store.
 3. Reach for a new class only when the behaviour genuinely does not exist. A new `IEffect`, `ICondition` or `INumber` belongs in its package and gets one method.
 4. Avoid `null`: use `NoEffect` for an empty slot and the one-argument `ConditionalEffect` constructor for an empty else-branch.
 5. Decorated moves: keep `WithApplicability` outside and `WithPrecondition` inside when combining type immunity with battle preconditions.
 
 ## Adding a Pokémon
 
-Add one line to `src/main/resources/pokemon.csv`. The file has no header and 15 columns:
+Add a `PokemonEntry` object to `src/main/resources/data/pokemon.json` (and ensure any referenced move or ability slugs exist in `src/main/resources/data/moves.json` and `src/main/resources/data/abilities.json`):
 
-```text
-name, element1, element2-or-"-", maxHp, level, attack, defense,
-spAttack, spDefense, speed, move1, move2, move3, move4, ability-or-"-"
-```
-
-Element names must match the `Element` enum; move keys must exist in `MoveRegistry`; ability keys must exist in `AbilityRegistry` (or `-` for `Ability.NONE`). Rows with only the first 14 columns still load and get `Ability.NONE`. A malformed line is skipped with a message, so a typo costs one Pokémon, not the run.
+```json
+{
+  "speciesId": 133,
+  "speciesSlug": "eevee",
+  "formSlug": "eevee",
+  "isDefaultForm": true,
+  "displayName": "Eevee",
+  "types": ["NORMAL"],
+  "baseStats": { "hp": 55, "attack": 55, "defense": 50, "spAttack": 45, "spDefense": 65, "speed": 55 },
+  "abilitySlug": "run-away",
+  "moves": ["tackle", "quick-attack", "body-slam", "recover"]
+}
+Catalog.loadFromClasspath() validates schema version, uniqueness, Element enum values, move references, and ability references at load time. Move slugs must exist in MoveRegistry; ability slugs with active hooks in AbilityRegistry load their hook bundle, while any other cataloged abilitySlug loads as a named Passive Ability (new Ability(displayName, new NoEffect()), or Ability.NONE when abilitySlug is null).
 
 ## Roadmap: Fase 5 — JSON Catalog & PokéAPI Integration (`#39`)
 
 `src/main/resources/API.txt` points at [https://pokeapi.co/](https://pokeapi.co/). The primary-source payload and snapshot audit (`#40`) is recorded in [`docs/research/pokeapi-v2-payload-audit.md`](docs/research/pokeapi-v2-payload-audit.md) and establishes the inputs for `#42` (normalized schemas & ADR-0002) and `#43` (Hybrid DSL Move Compiler):
 
 - **Three-tier identity:** enumerate `pokemon-species` (`1..1025`) and resolve battle stats/types/abilities/learnsets via `varieties[is_default == true].pokemon` (`1,351` total `pokemon` entries); key internally by ASCII slugs (`deoxys-normal`, `nidoran-f`, `mr-mime`) and store English `displayName` separately.
-- **Offline snapshot over live runtime fetch:** build normalized JSON snapshots offline from `PokeAPI/api-data` (honoring PokéAPI's Fair Use Policy and Cloudflare WAF rules), keeping `pokemon.csv` as the offline fallback. Estimated footprint is **~0.72–1.10 MB uncompressed** (**~195–325 KB** deflated inside the JAR).
+- **Offline snapshot over live runtime fetch:** build normalized JSON snapshots offline from `PokeAPI/api-data` (honoring PokéAPI's Fair Use Policy and Cloudflare WAF rules), packaged under `src/main/resources/data/` (`pokemon.csv` retired in `#44`). Estimated footprint is **~0.72–1.10 MB uncompressed** (**~195–325 KB** deflated inside the JAR).
 - **Hybrid DSL compilation:** existing `com.pokemon.api` primitives compile **~48%–54%** of ~919 main-series moves at full fidelity (`damage`, major-status `ailment`/`damage+ailment`, `damage+heal`, `heal`, `ohko`, `force-switch`, Attack-only stat deltas, plus curated `MoveRegistry` overrides), with explicit fallbacks for unsupported categories and `meta == null` rows; `/ability/{id}` exposes prose only, so ability hooks remain declarative in `AbilityRegistry` (ADR-0001).
 - **Packaging & JSON runtime (`#41`):** `com.google.code.gson:gson` (`2.11.0`) is configured as the sole runtime dependency in `pom.xml`, and `maven-shade-plugin` (`3.6.0`) packages `target/PokemonOOP-1.0-SNAPSHOT.jar` as a self-contained runnable uber-JAR (`Main-Class: com.pokemon.Main`), unblocking `#44`.
+- **Normalized JSON Catalog & Cutover (`#44`):** `MoveCategory.STATUS` (guarded in `FormulaDamage`), immutable catalog records (`Catalog`, `PokemonEntry`, `MoveEntry`, `AbilityEntry`, `MoveMeta`, `StatChange`, `BaseStats`), Gson loader/validator (`Catalog.loadFromClasspath()`), lowercase kebab-case `MoveRegistry` & `AbilityRegistry` slugs, `PokemonLoader` cutover with authentic catalog `pp` and Passive Ability fallback, and permanent deletion of `src/main/resources/pokemon.csv` (17 JUnit 5 classes, 115 tests).
 
 The DSL should not change. If the API needs a new mechanic, add an implementation of an existing interface; if it only needs new data, add a loader. That boundary is the point of the design.
 
