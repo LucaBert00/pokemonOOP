@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "source": "pokeapi-v2",
+  "syncedAt": "2026-12-08T00:00:00Z",
+  "abilities": [
+    {
+      "id": 1,
+      "slug": "stench",
+      "displayName": "Stench",
+      "shortEffect": "May cause a target to flinch when hit by a damaging move."
+    },
+    {
+      "id": 2,
+      "slug": "drizzle",
+      "displayName": "Drizzle",
+      "shortEffect": "Summons rain when entering battle."
+    },
+    {
+      "id": 5,
+      "slug": "sturdy",
+      "displayName": "Sturdy",
+      "shortEffect": "Prevents OHKO moves and survives a lethal hit from full HP with 1 HP."
+    },
+    {
+      "id": 9,
+      "slug": "static",
+      "displayName": "Static",
+      "shortEffect": "May paralyze an attacker that makes direct contact."
+    },
+    {
+      "id": 18,
+      "slug": "flash-fire",
+      "displayName": "Flash Fire",
+      "shortEffect": "Grants immunity to Fire-type moves and boosts own Fire moves when hit."
+    },
+    {
+      "id": 22,
+      "slug": "intimidate",
+      "displayName": "Intimidate",
+      "shortEffect": "Lowers the opposing Pokémon's Attack upon entering battle."
+    },
+    {
+      "id": 26,
+      "slug": "levitate",
+      "displayName": "Levitate",
+      "shortEffect": "Grants full immunity to Ground-type moves."
+    },
+    {
+      "id": 27,
+      "slug": "effect-spore",
+      "displayName": "Effect Spore",
+      "shortEffect": "Contact may inflict poison, paralysis, or sleep on the attacker."
+    },
+    {
+      "id": 28,
+      "slug": "synchronize",
+      "displayName": "Synchronize",
+      "shortEffect": "Passes burn, paralysis, or poison back to the attacker."
+    },
+    {
+      "id": 47,
+      "slug": "thick-fat",
+      "displayName": "Thick Fat",
+      "shortEffect": "Halves damage taken from Fire- and Ice-type moves."
+    },
+    {
+      "id": 62,
+      "slug": "guts",
+      "displayName": "Guts",
+      "shortEffect": "Boosts Attack if the Pokémon has a status condition."
+    },
+    {
+      "id": 65,
+      "slug": "overgrow",
+      "displayName": "Overgrow",
+      "shortEffect": "Powers up Grass-type moves when HP is low."
+    },
+    {
+      "id": 66,
+      "slug": "blaze",
+      "displayName": "Blaze",
+      "shortEffect": "Powers up Fire-type moves when HP is low."
+    },
+    {
+      "id": 67,
+      "slug": "torrent",
+      "displayName": "Torrent",
+      "shortEffect": "Powers up Water-type moves when HP is low."
+    },
+    {
+      "id": 130,
+      "slug": "cursed-body",
+      "displayName": "Cursed Body",
+      "shortEffect": "May disable a move that deals damage to the Pokémon."
+    }
+  ]
+}

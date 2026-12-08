@@ -95,7 +95,7 @@ class WeatherTest
             battler("Snorlax", Element.NORMAL, 200, 200, 50, 30),
             42L
         );
-        IMove sunnyDay = MoveRegistry.get("SunnyDay");
+        IMove sunnyDay = MoveRegistry.get("sunny-day");
 
         String output = captureStdout(() -> sunnyDay.execute(battle));
 
@@ -109,7 +109,7 @@ class WeatherTest
     @Test
     void solarBeamUsesDoubledBasePowerInSunUnderFixedSeed()
     {
-        IMove solarBeam = MoveRegistry.get("SolarBeam");
+        IMove solarBeam = MoveRegistry.get("solar-beam");
 
         Battler attacker1 = battler("Ninetales", Element.FIRE, 1000, 1000, 50, 100);
         Battler defender1 = battler("Snorlax", Element.NORMAL, 1000, 1000, 50, 30);
@@ -133,8 +133,8 @@ class WeatherTest
     @Test
     void battleEngineCarriesWeatherAcrossRoundsAndEmpowersSolarBeam()
     {
-        IMove sunnyDay = MoveRegistry.get("SunnyDay");
-        IMove solarBeam = MoveRegistry.get("SolarBeam");
+        IMove sunnyDay = MoveRegistry.get("sunny-day");
+        IMove solarBeam = MoveRegistry.get("solar-beam");
         IMove idle = new Move("Idle", Element.NORMAL, battle -> {});
 
         Battler ninetales = new Battler(
@@ -164,8 +164,8 @@ class WeatherTest
     @Test
     void weatherMovesAreRegisteredAndAssignedToNinetales()
     {
-        IMove sunnyDay = MoveRegistry.get("SunnyDay");
-        IMove solarBeam = MoveRegistry.get("SolarBeam");
+        IMove sunnyDay = MoveRegistry.get("sunny-day");
+        IMove solarBeam = MoveRegistry.get("solar-beam");
         assertNotNull(sunnyDay);
         assertNotNull(solarBeam);
 
@@ -175,8 +175,8 @@ class WeatherTest
             .orElseThrow(() -> new AssertionError("Ninetales not found in PokemonLoader.loadAll()"));
 
         assertTrue(ninetales.getMoves().contains(sunnyDay),
-            "Ninetales must have SunnyDay assigned in pokemon.csv");
+            "Ninetales must have SunnyDay assigned in data/pokemon.json");
         assertTrue(ninetales.getMoves().contains(solarBeam),
-            "Ninetales must have SolarBeam assigned in pokemon.csv");
+            "Ninetales must have SolarBeam assigned in data/pokemon.json");
     }
 }

@@ -32,8 +32,8 @@ class TurnOrderTest
     @Test
     void slowerBattlerWithQuickAttackActsBeforeFasterBattlerWithZeroPriorityMove()
     {
-        IMove quickAttack = MoveRegistry.get("QuickAttack");
-        IMove tackle      = MoveRegistry.get("Tackle");
+        IMove quickAttack = MoveRegistry.get("quick-attack");
+        IMove tackle      = MoveRegistry.get("tackle");
 
         assertEquals(1, quickAttack.priority(), "QuickAttack must have priority +1");
         assertEquals(0, tackle.priority(), "Tackle must default to priority 0");
@@ -55,8 +55,8 @@ class TurnOrderTest
     @Test
     void paralysisHalvesEffectiveSpeedAndReversesSubsequentRoundOrderAndDecoratorsDelegatePriority()
     {
-        IMove quickAttack = MoveRegistry.get("QuickAttack");
-        IMove tackle      = MoveRegistry.get("Tackle");
+        IMove quickAttack = MoveRegistry.get("quick-attack");
+        IMove tackle      = MoveRegistry.get("tackle");
 
         // Verify WithPrecondition and WithApplicability delegate priority() to the wrapped IMove
         IMove withPrecondition = new WithPrecondition(
@@ -99,8 +99,8 @@ class TurnOrderTest
     @Test
     void battleFlipTurnSwapsAttackerAndDefenderAndSecondCallRestoresThem()
     {
-        Battler first  = battler("First", 90, List.of(MoveRegistry.get("Tackle")));
-        Battler second = battler("Second", 70, List.of(MoveRegistry.get("Tackle")));
+        Battler first  = battler("First", 90, List.of(MoveRegistry.get("tackle")));
+        Battler second = battler("Second", 70, List.of(MoveRegistry.get("tackle")));
 
         Battle battle = new Battle(first, second, 42L);
         assertSame(first, battle.getAttacker());
@@ -118,7 +118,7 @@ class TurnOrderTest
     @Test
     void exactSpeedTiesBreakDeterministicallyWithSharedSeededRandom()
     {
-        IMove tackle = MoveRegistry.get("Tackle");
+        IMove tackle = MoveRegistry.get("tackle");
         Battler a = battler("A", 80, List.of(tackle));
         Battler b = battler("B", 80, List.of(tackle));
 
@@ -134,8 +134,8 @@ class TurnOrderTest
     @Test
     void faintingOnFirstHalfTurnEndsRoundImmediatelyWithoutSecondMoverActing()
     {
-        IMove quickAttack = MoveRegistry.get("QuickAttack");
-        IMove tackle      = MoveRegistry.get("Tackle");
+        IMove quickAttack = MoveRegistry.get("quick-attack");
+        IMove tackle      = MoveRegistry.get("tackle");
 
         // Slower player with 1-HP faster opponent; QuickAttack KO prevents opponent from acting
         // Gengar's Poison type keeps Normal damage neutral (Normal is immune to Ghost).

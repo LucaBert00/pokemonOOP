@@ -28,10 +28,10 @@ class BattleRandomDeterminismTest
     private static Battler sampleBattler(String name, Element element, int hp)
     {
         List<IMove> moves = List.of(
-            MoveRegistry.get("Tackle"),
-            MoveRegistry.get("BodySlam"),
-            MoveRegistry.get("FuryAttack"),
-            MoveRegistry.get("QuickAttack")
+            MoveRegistry.get("tackle"),
+            MoveRegistry.get("body-slam"),
+            MoveRegistry.get("fury-attack"),
+            MoveRegistry.get("quick-attack")
         );
         return new Battler(name, List.of(element), hp, 50, 70, 60, 70, 60, 80, moves);
     }

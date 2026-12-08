@@ -61,15 +61,15 @@ class Fase2SimulationTest
     void level50StatFormulaMatchesPokemonLoaderRoster()
     {
         List<Battler> roster = PokemonLoader.loadAll();
-        assertFalse(roster.isEmpty(), "pokemon.csv roster must not be empty");
+        assertFalse(roster.isEmpty(), "data/pokemon.json roster must not be empty");
 
-        // Pikachu base stats in pokemon.csv: HP 35, Atk 55, Def 40, SpA 50, SpD 50, Spe 90
+        // Pikachu base stats in data/pokemon.json: HP 35, Atk 55, Def 40, SpA 50, SpD 50, Spe 90
         // Level 50 formulas: HP = floor(2 * base * 50 / 100) + 60 = base + 60;
         //                    Other = floor(2 * base * 50 / 100) + 5 = base + 5
         Battler pikachu = roster.stream()
             .filter(b -> b.getName().equals("Pikachu"))
             .findFirst()
-            .orElseThrow(() -> new AssertionError("Pikachu missing from pokemon.csv"));
+            .orElseThrow(() -> new AssertionError("Pikachu missing from data/pokemon.json"));
 
         assertEquals(50, pikachu.getLevel());
         assertEquals(95, pikachu.getMaxHp());
@@ -114,9 +114,9 @@ class Fase2SimulationTest
     @Test
     void movePriorityAndSpeedOrderAcrossQuickAttackNormalAndCounter()
     {
-        IMove quickAttack = MoveRegistry.get("QuickAttack"); // priority +1
-        IMove tackle = MoveRegistry.get("Tackle");           // priority 0
-        IMove counter = MoveRegistry.get("Counter");         // priority -5
+        IMove quickAttack = MoveRegistry.get("quick-attack"); // priority +1
+        IMove tackle = MoveRegistry.get("tackle");           // priority 0
+        IMove counter = MoveRegistry.get("counter");         // priority -5
 
         Battler slowQuickUser = new Battler("SlowPikachu", List.of(Element.ELECTRIC), 200, 50, 60, 60, 60, 60, 40, List.of(quickAttack));
         Battler fastNormalUser = new Battler("FastGengar", List.of(Element.POISON), 200, 50, 60, 60, 60, 60, 130, List.of(tackle, counter));
@@ -228,11 +228,11 @@ class Fase2SimulationTest
     @Test
     void videoDslMovesIntegrateAcrossPainSplitCounterEndeavorAndSelfDestruct()
     {
-        IMove painSplit = MoveRegistry.get("PainSplit");
-        IMove counter = MoveRegistry.get("Counter");
-        IMove endeavor = MoveRegistry.get("Endeavor");
-        IMove selfDestruct = MoveRegistry.get("SelfDestruct");
-        IMove tackle = MoveRegistry.get("Tackle");
+        IMove painSplit = MoveRegistry.get("pain-split");
+        IMove counter = MoveRegistry.get("counter");
+        IMove endeavor = MoveRegistry.get("endeavor");
+        IMove selfDestruct = MoveRegistry.get("self-destruct");
+        IMove tackle = MoveRegistry.get("tackle");
 
         // 1. PainSplit: averages 40 HP and 160 HP -> both become 100 HP
         Battler lowUser = new Battler("Misdreavus", List.of(Element.GHOST), 200, 50, 60, 60, 85, 85, 85, List.of(painSplit));

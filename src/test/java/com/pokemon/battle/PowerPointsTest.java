@@ -149,7 +149,7 @@ class PowerPointsTest
     @Test
     void struggleIsRegisteredAndCostsAQuarterOfMaxHp()
     {
-        IMove struggle = MoveRegistry.get("Struggle");
+        IMove struggle = MoveRegistry.get("struggle");
         Battler user = ppBattler("User", 200, 100, List.of(idle("Wait")), 5);
         Battler foe  = ppBattler("Foe", 1000, 50, List.of(idle("Wait")), 5);
 

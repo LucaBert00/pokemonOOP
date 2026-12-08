@@ -75,9 +75,9 @@ class AbilityTest
     @Test
     void registryLoaderAndLegacyConstructorResolveAbilitiesCorrectly()
     {
-        Ability sturdy     = AbilityRegistry.get("Sturdy");
-        Ability intimidate = AbilityRegistry.get("Intimidate");
-        Ability drizzle    = AbilityRegistry.get("Drizzle");
+        Ability sturdy     = AbilityRegistry.get("sturdy");
+        Ability intimidate = AbilityRegistry.get("intimidate");
+        Ability drizzle    = AbilityRegistry.get("drizzle");
 
         assertEquals("Sturdy", sturdy.getName());
         assertEquals("Intimidate", intimidate.getName());
@@ -93,14 +93,13 @@ class AbilityTest
         assertSame(sturdy, findByName(roster, "Onix").getAbility());
         assertSame(intimidate, findByName(roster, "Pidgeot").getAbility());
         assertSame(drizzle, findByName(roster, "Lapras").getAbility());
-        assertSame(Ability.NONE, findByName(roster, "Pikachu").getAbility());
 
-        // Legacy 14-column CSV row backward compatibility
-        Battler legacyCsvRow = PokemonLoader.parseRow(
-            "Eevee,NORMAL,-,55,50,55,50,45,65,55,Tackle,QuickAttack,BodySlam,Recover".split(",")
-        );
-        assertNotNull(legacyCsvRow);
-        assertSame(Ability.NONE, legacyCsvRow.getAbility());
+        // Unhooked catalog abilities resolve to named Passive Abilities (ADR-0002)
+        Ability pikachuAbility = findByName(roster, "Pikachu").getAbility();
+        assertEquals("Static", pikachuAbility.getName());
+        assertNotSame(Ability.NONE, pikachuAbility);
+        assertSame(sturdy, AbilityRegistry.resolve("sturdy", "Sturdy"));
+        assertEquals("Static", AbilityRegistry.resolve("static", "Static").getName());
 
         // Legacy 10-arg Battler constructor defaults to Ability.NONE
         Battler legacyCtor = new Battler(
@@ -113,9 +112,9 @@ class AbilityTest
     @Test
     void sturdyBlocksOhkoAndGuillotineWithZeroDamage()
     {
-        Ability sturdy = AbilityRegistry.get("Sturdy");
-        Battler attacker = battler("Pinsir", 150, 100, 80, Ability.NONE, List.of(MoveRegistry.get("Guillotine")));
-        Battler defender = battler("Onix", 120, 60, 50, sturdy, List.of(MoveRegistry.get("Tackle")));
+        Ability sturdy = AbilityRegistry.get("sturdy");
+        Battler attacker = battler("Pinsir", 150, 100, 80, Ability.NONE, List.of(MoveRegistry.get("guillotine")));
+        Battler defender = battler("Onix", 120, 60, 50, sturdy, List.of(MoveRegistry.get("tackle")));
 
         Battle directBattle = new Battle(attacker, defender, 42L);
         directBattle.setLastDamageDealt(77);
@@ -129,7 +128,7 @@ class AbilityTest
 
         // Seed 4110L hits Guillotine's 30% accuracy check at equal Lv.50
         Battle moveBattle = new Battle(attacker, defender, 4110L);
-        String moveOut = captureStdout(() -> MoveRegistry.get("Guillotine").execute(moveBattle));
+        String moveOut = captureStdout(() -> MoveRegistry.get("guillotine").execute(moveBattle));
 
         assertEquals(120, defender.getCurrentHp());
         assertFalse(defender.isFainted());
@@ -141,7 +140,7 @@ class AbilityTest
     @Test
     void sturdySurvivesLethalFormulaAndDirectDamageAtFullHpAndKOsOnSubsequentHit()
     {
-        Ability sturdy = AbilityRegistry.get("Sturdy");
+        Ability sturdy = AbilityRegistry.get("sturdy");
 
         // FormulaDamage lethal hit at full HP
         Battler striker = battler("Machamp", 200, 250, 90, Ability.NONE, List.of());
@@ -176,12 +175,12 @@ class AbilityTest
     @Test
     void intimidateLowersOpponentAttackOnBattleStartAndVoluntarySwitch()
     {
-        Ability intimidate = AbilityRegistry.get("Intimidate");
+        Ability intimidate = AbilityRegistry.get("intimidate");
         IMove splash = new Move("Splash", Element.NORMAL, new Attempt("Splash", new NoEffect()));
 
         // Battle start + clamp at 1
         Battler pidgeotStart = battler("Pidgeot", 150, 80, 100, intimidate, List.of(splash));
-        Battler weakCpu      = battler("Magikarp", 10, 10, 40, Ability.NONE, List.of(MoveRegistry.get("SelfDestruct")));
+        Battler weakCpu      = battler("Magikarp", 10, 10, 40, Ability.NONE, List.of(MoveRegistry.get("self-destruct")));
         String startOut = runEngine(new Party(pidgeotStart), new Party(weakCpu), 42L, "1\n");
 
         assertEquals(1, weakCpu.getAttack(), "10 - 15 must clamp at 1");
@@ -190,7 +189,7 @@ class AbilityTest
         // Voluntary switch in 2v2
         Battler lead         = battler("Pikachu", 200, 60, 90, Ability.NONE, List.of(splash));
         Battler benchPidgeot = battler("Pidgeot", 200, 80, 100, intimidate, List.of(splash));
-        Battler cpu          = battler("Snorlax", 200, 80, 30, Ability.NONE, List.of(MoveRegistry.get("SelfDestruct")));
+        Battler cpu          = battler("Snorlax", 200, 80, 30, Ability.NONE, List.of(MoveRegistry.get("self-destruct")));
 
         // Turn 1: [2] Switch Pokemon -> [2] bench Pidgeot; CPU uses SelfDestruct and faints itself
         String switchOut = runEngine(
@@ -207,7 +206,7 @@ class AbilityTest
     @Test
     void drizzleSetsRainAndSuppressesDuplicateAnnouncementWhenAlreadyRaining()
     {
-        Ability drizzle = AbilityRegistry.get("Drizzle");
+        Ability drizzle = AbilityRegistry.get("drizzle");
         Battler lapras = battler("Lapras", 200, 80, 60, drizzle, List.of());
         Battler foe    = battler("Pikachu", 200, 60, 90, Ability.NONE, List.of());
 
@@ -227,9 +226,9 @@ class AbilityTest
     @Test
     void onEntryFiresOnForcedSwitchAndFaintReplacementButNotWhenPartyIsDefeated()
     {
-        Ability intimidate = AbilityRegistry.get("Intimidate");
-        IMove roar         = MoveRegistry.get("Roar");
-        IMove selfDestruct = MoveRegistry.get("SelfDestruct");
+        Ability intimidate = AbilityRegistry.get("intimidate");
+        IMove roar         = MoveRegistry.get("roar");
+        IMove selfDestruct = MoveRegistry.get("self-destruct");
         IMove splash       = new Move("Splash", Element.NORMAL, new Attempt("Splash", new NoEffect()));
 
         // Forced switch via Roar pulls in bench Pidgeot and fires Intimidate immediately
@@ -249,7 +248,7 @@ class AbilityTest
         // Faint replacement: player active faints on Turn 1, bench Pidgeot replaces it and lowers CPU Attack
         Battler faintLead  = battler("Magikarp", 1, 50, 10, Ability.NONE, List.of(splash));
         Battler benchIntim = battler("Pidgeot", 300, 80, 100, intimidate, List.of(selfDestruct));
-        Battler strongCpu  = battler("Machamp", 300, 100, 90, Ability.NONE, List.of(MoveRegistry.get("KarateChop")));
+        Battler strongCpu  = battler("Machamp", 300, 100, 90, Ability.NONE, List.of(MoveRegistry.get("karate-chop")));
 
         String faintOut = runEngine(
             new Party(List.of(faintLead, benchIntim)),
@@ -281,8 +280,8 @@ class AbilityTest
         Ability fastAbility = new Ability("FastEntry", b -> order.add("FAST:" + b.getAttacker().getName()));
         Ability slowAbility = new Ability("SlowEntry", b -> order.add("SLOW:" + b.getAttacker().getName()));
 
-        Battler fast = battler("FastMon", 10, 50, 120, fastAbility, List.of(MoveRegistry.get("SelfDestruct")));
-        Battler slow = battler("SlowMon", 10, 50, 60, slowAbility, List.of(MoveRegistry.get("SelfDestruct")));
+        Battler fast = battler("FastMon", 10, 50, 120, fastAbility, List.of(MoveRegistry.get("self-destruct")));
+        Battler slow = battler("SlowMon", 10, 50, 60, slowAbility, List.of(MoveRegistry.get("self-destruct")));
 
         Scanner s1 = new Scanner(new ByteArrayInputStream("1\n".getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
         new BattleEngine(new Party(slow), new Party(fast), s1, countingRng).run();
@@ -293,15 +292,15 @@ class AbilityTest
         // Equal speed tie-break uses seeded random.nextBoolean():
         // Seed 1L -> true (player 'A' first); Seed 8096L -> false (CPU 'B' first)
         List<String> tieOrderSeed1 = new ArrayList<>();
-        Battler a1 = battler("A", 10, 50, 80, new Ability("TrackA", b -> tieOrderSeed1.add("A")), List.of(MoveRegistry.get("SelfDestruct")));
-        Battler b1 = battler("B", 10, 50, 80, new Ability("TrackB", b -> tieOrderSeed1.add("B")), List.of(MoveRegistry.get("SelfDestruct")));
+        Battler a1 = battler("A", 10, 50, 80, new Ability("TrackA", b -> tieOrderSeed1.add("A")), List.of(MoveRegistry.get("self-destruct")));
+        Battler b1 = battler("B", 10, 50, 80, new Ability("TrackB", b -> tieOrderSeed1.add("B")), List.of(MoveRegistry.get("self-destruct")));
         Scanner s2 = new Scanner(new ByteArrayInputStream("1\n".getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
         new BattleEngine(new Party(a1), new Party(b1), s2, 1L).run();
         assertEquals(List.of("A", "B"), tieOrderSeed1);
 
         List<String> tieOrderSeed8096 = new ArrayList<>();
-        Battler a2 = battler("A", 10, 50, 80, new Ability("TrackA2", b -> tieOrderSeed8096.add("A")), List.of(MoveRegistry.get("SelfDestruct")));
-        Battler b2 = battler("B", 10, 50, 80, new Ability("TrackB2", b -> tieOrderSeed8096.add("B")), List.of(MoveRegistry.get("SelfDestruct")));
+        Battler a2 = battler("A", 10, 50, 80, new Ability("TrackA2", b -> tieOrderSeed8096.add("A")), List.of(MoveRegistry.get("self-destruct")));
+        Battler b2 = battler("B", 10, 50, 80, new Ability("TrackB2", b -> tieOrderSeed8096.add("B")), List.of(MoveRegistry.get("self-destruct")));
         Scanner s3 = new Scanner(new ByteArrayInputStream("1\n".getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
         new BattleEngine(new Party(a2), new Party(b2), s3, 8096L).run();
         assertEquals(List.of("B", "A"), tieOrderSeed8096);

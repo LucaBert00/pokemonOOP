@@ -31,9 +31,9 @@ class MajorStatusTest
     @Test
     void burnedOrParalyzedBattlerCannotReceiveSecondMajorStatus()
     {
-        Battler attacker = battlerWithMoves("Attacker", Element.NORMAL, 80, List.of(MoveRegistry.get("Tackle")));
-        Battler burnedDefender = battlerWithMoves("BurnedTarget", Element.NORMAL, 50, List.of(MoveRegistry.get("Tackle")));
-        Battler paralyzedDefender = battlerWithMoves("ParaTarget", Element.NORMAL, 50, List.of(MoveRegistry.get("Tackle")));
+        Battler attacker = battlerWithMoves("Attacker", Element.NORMAL, 80, List.of(MoveRegistry.get("tackle")));
+        Battler burnedDefender = battlerWithMoves("BurnedTarget", Element.NORMAL, 50, List.of(MoveRegistry.get("tackle")));
+        Battler paralyzedDefender = battlerWithMoves("ParaTarget", Element.NORMAL, 50, List.of(MoveRegistry.get("tackle")));
 
         // Seed 42L: standard deterministic seed; ThunderWave (90% acc) and Spore (100% acc) both hit on initial rolls.
         Battle burnBattle = new Battle(attacker, burnedDefender, 42L);
@@ -43,8 +43,8 @@ class MajorStatusTest
         // Direct effect attempts and status moves must not overwrite BURNED
         new Paralysis(new Defender()).apply(burnBattle);
         new Sleep(new Defender()).apply(burnBattle);
-        MoveRegistry.get("ThunderWave").execute(burnBattle);
-        MoveRegistry.get("Spore").execute(burnBattle);
+        MoveRegistry.get("thunder-wave").execute(burnBattle);
+        MoveRegistry.get("spore").execute(burnBattle);
 
         assertEquals(MajorStatus.BURNED, burnedDefender.getMajorStatus());
         assertTrue(burnedDefender.isBurned());
@@ -58,8 +58,8 @@ class MajorStatusTest
 
         new Burn(new Defender()).apply(paraBattle);
         new Poison(new Defender()).apply(paraBattle);
-        MoveRegistry.get("WillOWisp").execute(paraBattle);
-        MoveRegistry.get("Toxic").execute(paraBattle);
+        MoveRegistry.get("will-o-wisp").execute(paraBattle);
+        MoveRegistry.get("toxic").execute(paraBattle);
 
         assertEquals(MajorStatus.PARALYZED, paralyzedDefender.getMajorStatus());
         assertTrue(paralyzedDefender.isParalyzed());
@@ -77,9 +77,9 @@ class MajorStatusTest
         // Defender must lose exactly 2 turns ("is fast asleep!"), then wake up ("woke up!") and act on turn 3.
         long seed = 2L;
         Battler player = battlerWithMoves("SleeperUser", Element.GRASS, 100,
-            List.of(MoveRegistry.get("Spore"), MoveRegistry.get("Tackle")));
+            List.of(MoveRegistry.get("spore"), MoveRegistry.get("tackle")));
         Battler cpu = battlerWithMoves("Victim", Element.NORMAL, 50,
-            List.of(MoveRegistry.get("Tackle")));
+            List.of(MoveRegistry.get("tackle")));
 
         // Round 1: pick [1] Spore; later rounds: pick [2] Tackle so the battle terminates.
         String input = "1\n" + "2\n".repeat(40);
@@ -109,9 +109,9 @@ class MajorStatusTest
         // so a FROZEN attacker thaws immediately at the start of its first turn and executes its move.
         long seed = 42L;
         Battler player = battlerWithMoves("FrozenFighter", Element.NORMAL, 100,
-            List.of(MoveRegistry.get("Tackle")));
+            List.of(MoveRegistry.get("tackle")));
         Battler cpu = battlerWithMoves("Opponent", Element.NORMAL, 50,
-            List.of(MoveRegistry.get("SwordsDance")));
+            List.of(MoveRegistry.get("swords-dance")));
 
         new Freeze(new Defender()).apply(new Battle(cpu, player, seed));
         assertTrue(player.isFrozen());
