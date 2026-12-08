@@ -8,21 +8,16 @@ import com.pokemon.battle.Element;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
- * Loads Battlers from a CSV resource file.
- *
- * CSV format (one Pokémon per line, no header):
- *   name, element1, element2(or -), maxHp, level, attack, defense,
- *   spAttack, spDefense, speed, move1, move2, move3, move4,
- *   ability (optional; absent, blank, or "-" means Ability.NONE)
- *
- * Elements must match the Element enum names (FIRE, WATER, etc.) or "-".
- * Move names must exist in MoveRegistry.
+ * Loads Battlers from catalog entries (and, until CSV retirement, the legacy CSV resource).
  */
-
 public class PokemonLoader
 {
+    public static final int DEFAULT_LEVEL = 50;
+
     public static List<Battler> loadAll()
     {
         List<Battler> roster = new ArrayList<>();
@@ -68,6 +63,61 @@ public class PokemonLoader
             System.err.println("[PokemonLoader] Error reading pokemon.csv: " + e.getMessage());
         }
         return roster;
+    }
+
+    /** Converts a normalized {@link PokemonEntry} into a Level-50 {@link Battler} using authentic catalog PP. */
+    public static Battler toBattler(
+        PokemonEntry entry,
+        Catalog catalog,
+        Function<String, IMove> moveResolver,
+        BiFunction<String, String, Ability> abilityResolver)
+    {
+        Objects.requireNonNull(entry, "entry must not be null");
+        Objects.requireNonNull(catalog, "catalog must not be null");
+        Objects.requireNonNull(moveResolver, "moveResolver must not be null");
+        Objects.requireNonNull(abilityResolver, "abilityResolver must not be null");
+
+        BaseStats stats = entry.baseStats();
+        int maxHp     = scaleHp(stats.hp(), DEFAULT_LEVEL);
+        int attack    = scaleStat(stats.attack(), DEFAULT_LEVEL);
+        int defense   = scaleStat(stats.defense(), DEFAULT_LEVEL);
+        int spAttack  = scaleStat(stats.spAttack(), DEFAULT_LEVEL);
+        int spDefense = scaleStat(stats.spDefense(), DEFAULT_LEVEL);
+        int speed     = scaleStat(stats.speed(), DEFAULT_LEVEL);
+
+        List<IMove> moves = new ArrayList<>(entry.moves().size());
+        List<Integer> maxPp = new ArrayList<>(entry.moves().size());
+        for (String moveSlug : entry.moves())
+        {
+            MoveEntry moveEntry = catalog.findMove(moveSlug)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown move in catalog: " + moveSlug));
+            moves.add(moveResolver.apply(moveSlug));
+            maxPp.add(moveEntry.pp());
+        }
+
+        Ability ability = Ability.NONE;
+        if (entry.abilitySlug() != null && !entry.abilitySlug().isBlank())
+        {
+            AbilityEntry abilityEntry = catalog.findAbility(entry.abilitySlug())
+                .orElseThrow(() -> new IllegalArgumentException(
+                    "Unknown ability in catalog: " + entry.abilitySlug()));
+            ability = abilityResolver.apply(abilityEntry.slug(), abilityEntry.displayName());
+        }
+
+        return new Battler(
+            entry.displayName(),
+            entry.types(),
+            maxHp,
+            DEFAULT_LEVEL,
+            attack,
+            defense,
+            spAttack,
+            spDefense,
+            speed,
+            moves,
+            maxPp,
+            ability
+        );
     }
 
     public static Battler parseRow(String[] p)

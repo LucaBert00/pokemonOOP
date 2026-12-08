@@ -20,6 +20,9 @@ public class FormulaDamage implements IEffect {
     public FormulaDamage(INumber power, MoveCategory category) {
         this.power = Objects.requireNonNull(power, "power must not be null");
         this.category = Objects.requireNonNull(category, "category must not be null");
+        if (this.category == MoveCategory.STATUS) {
+            throw new IllegalArgumentException("FormulaDamage does not support MoveCategory.STATUS");
+        }
     }
 
     public MoveCategory getCategory() {
