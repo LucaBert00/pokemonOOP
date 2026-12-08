@@ -39,7 +39,7 @@ public class MoveRegistry
         // ── From the video examples ───────────────────────────────────────────
 
         // 1. Tackle  (Chapter 27)
-        registry.put("Tackle", new Move(
+        registry.put("tackle", new Move(
             "Tackle", Element.NORMAL,
             new Attempt(
                 "Tackle",
@@ -49,7 +49,7 @@ public class MoveRegistry
         ));
 
         // 2. Body Slam  (Chapter 28) — damage + 30% paralysis on hit
-        registry.put("BodySlam", new Move(
+        registry.put("body-slam", new Move(
             "Body Slam", Element.NORMAL,
             new Attempt(
                 "Body Slam",
@@ -64,7 +64,7 @@ public class MoveRegistry
         ));
 
         // 3. Triple Kick  (Chapter 29) — Cascade of 3 escalating attempts, 10/20/30 damage
-        registry.put("TripleKick", new Move(
+        registry.put("triple-kick", new Move(
             "Triple Kick", Element.FIGHTING,
             new Cascade(
                 3,
@@ -77,7 +77,7 @@ public class MoveRegistry
         ));
 
         // 4. Jump Kick  (Chapter 30) — crash damage on miss (half attacker's max HP)
-        registry.put("JumpKick", new Move(
+        registry.put("jump-kick", new Move(
             "Jump Kick", Element.FIGHTING,
             new Attempt(
                 "Jump Kick",
@@ -90,7 +90,7 @@ public class MoveRegistry
         ));
 
         // 5. Fury Attack  (Chapter 31) — Combo: 85% accuracy, 2–5 weighted hits
-        registry.put("FuryAttack", new Move(
+        registry.put("fury-attack", new Move(
             "Fury Attack", Element.NORMAL,
             new Combo(
                 "Fury Attack",
@@ -108,7 +108,7 @@ public class MoveRegistry
         // 6. Thunder Wave  (Chapter 32) — full decorator chain
         //    Precondition: defender not already paralyzed
         //    Applicability: defender is not Ground-type
-        registry.put("ThunderWave", new WithApplicability(
+        registry.put("thunder-wave", new WithApplicability(
             new Not<>(new HasElement(Element.GROUND)),
             new WithPrecondition(
                 new Not<>(new For(DEF, new HasMajorStatus())),
@@ -128,7 +128,7 @@ public class MoveRegistry
 
         // ── Additional moves ──────────────────────────────────────────────────
 
-        registry.put("Ember", new Move(
+        registry.put("ember", new Move(
             "Ember", Element.FIRE,
             new Attempt(
                 "Ember",
@@ -136,7 +136,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("Flamethrower", new Move(
+        registry.put("flamethrower", new Move(
             "Flamethrower", Element.FIRE,
             new Attempt(
                 "Flamethrower",
@@ -144,7 +144,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("WaterGun", new Move(
+        registry.put("water-gun", new Move(
             "Water Gun", Element.WATER,
             new Attempt(
                 "Water Gun",
@@ -152,7 +152,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("Surf", new Move(
+        registry.put("surf", new Move(
             "Surf", Element.WATER,
             new Attempt(
                 "Surf",
@@ -160,7 +160,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("Thunderbolt", new WithApplicability(
+        registry.put("thunderbolt", new WithApplicability(
             new Not<>(new HasElement(Element.GROUND)),
             new Move(
                 "Thunderbolt", Element.ELECTRIC,
@@ -177,7 +177,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("Thunder", new WithApplicability(
+        registry.put("thunder", new WithApplicability(
             new Not<>(new HasElement(Element.GROUND)),
             new Move(
                 "Thunder", Element.ELECTRIC,
@@ -195,7 +195,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("VineWhip", new Move(
+        registry.put("vine-whip", new Move(
             "Vine Whip", Element.GRASS,
             new Attempt(
                 "Vine Whip",
@@ -204,7 +204,7 @@ public class MoveRegistry
         ));
 
         // Mega Drain — deals damage then drains 50%
-        registry.put("MegaDrain", new Move(
+        registry.put("mega-drain", new Move(
             "Mega Drain", Element.GRASS,
             new Attempt(
                 "Mega Drain",
@@ -215,7 +215,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("Scratch", new Move(
+        registry.put("scratch", new Move(
             "Scratch", Element.NORMAL,
             new Attempt(
                 "Scratch",
@@ -223,7 +223,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("QuickAttack", new Move(
+        registry.put("quick-attack", new Move(
             "Quick Attack", Element.NORMAL,
             new Attempt(
                 "Quick Attack",
@@ -232,7 +232,7 @@ public class MoveRegistry
             1
         ));
 
-        registry.put("RockThrow", new Move(
+        registry.put("rock-throw", new Move(
             "Rock Throw", Element.ROCK,
             new Attempt(
                 "Rock Throw",
@@ -241,7 +241,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("KarateChop", new Move(
+        registry.put("karate-chop", new Move(
             "Karate Chop", Element.FIGHTING,
             new Attempt(
                 "Karate Chop",
@@ -249,7 +249,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("CrossChop", new Move(
+        registry.put("cross-chop", new Move(
             "Cross Chop", Element.FIGHTING,
             new Attempt(
                 "Cross Chop",
@@ -259,7 +259,7 @@ public class MoveRegistry
         ));
 
         // Swords Dance — raises Attack by 20
-        registry.put("SwordsDance", new Move(
+        registry.put("swords-dance", new Move(
             "Swords Dance", Element.NORMAL,
             new Attempt(
                 "Swords Dance",
@@ -268,7 +268,7 @@ public class MoveRegistry
         ));
 
         // Guillotine — OHKO
-        registry.put("Guillotine", new WithPrecondition(
+        registry.put("guillotine", new WithPrecondition(
             new Geq(new Level(ATK), new Level(DEF)),
             new Move(
                 "Guillotine", Element.NORMAL,
@@ -289,7 +289,7 @@ public class MoveRegistry
         ));
 
         // Recover — restore half max HP
-        registry.put("Recover", new Move(
+        registry.put("recover", new Move(
             "Recover", Element.NORMAL,
             new Attempt(
                 "Recover",
@@ -299,7 +299,7 @@ public class MoveRegistry
         ));
 
         // Will-O-Wisp — applies Burn; fails if defender is already affected or is Fire-type
-        registry.put("WillOWisp", new WithApplicability(
+        registry.put("will-o-wisp", new WithApplicability(
                 new Not<>(new HasElement(Element.FIRE)),
                 new WithPrecondition(
                         new Not<>(new For(DEF, new HasMajorStatus())),
@@ -318,7 +318,7 @@ public class MoveRegistry
         ));
 
         // Toxic — badly poisons the defender; fails if already affected
-        registry.put("Toxic", new WithPrecondition(
+        registry.put("toxic", new WithPrecondition(
                 new Not<>(new For(DEF, new HasMajorStatus())),
                 new Move(
                         "Toxic", Element.POISON,
@@ -334,7 +334,7 @@ public class MoveRegistry
         ));
 
         // Spore — puts the defender to sleep; fails if already affected
-        registry.put("Spore", new WithPrecondition(
+        registry.put("spore", new WithPrecondition(
                 new Not<>(new For(DEF, new HasMajorStatus())),
                 new Move(
                         "Spore", Element.GRASS,
@@ -349,7 +349,7 @@ public class MoveRegistry
         ));
 
         // Ice Beam — 90 damage + 10% chance to freeze
-        registry.put("IceBeam", new Move(
+        registry.put("ice-beam", new Move(
                 "Ice Beam", Element.ICE,
                 new Attempt(
                         "Ice Beam",
@@ -364,7 +364,7 @@ public class MoveRegistry
         ));
 
         // Sludge Bomb — 90 damage + 30% chance to poison
-        registry.put("SludgeBomb", new Move(
+        registry.put("sludge-bomb", new Move(
                 "Sludge Bomb", Element.POISON,
                 new Attempt(
                         "Sludge Bomb",
@@ -385,7 +385,7 @@ public class MoveRegistry
             new Sum(new CurrentHP(ATK), new CurrentHP(DEF)),
             new Exactly(2)
         );
-        registry.put("PainSplit", new Move(
+        registry.put("pain-split", new Move(
             "Pain Split", Element.NORMAL,
             new Attempt(
                 "Pain Split",
@@ -394,7 +394,7 @@ public class MoveRegistry
         ));
 
         // Self-Destruct — 200-power physical attack; user faints
-        registry.put("SelfDestruct", new Move(
+        registry.put("self-destruct", new Move(
             "Self-Destruct", Element.NORMAL,
             new Attempt(
                 "Self-Destruct",
@@ -406,7 +406,7 @@ public class MoveRegistry
         ));
 
         // Counter — priority -5; inflicts 2x last damage dealt, or fails if none
-        registry.put("Counter", new WithPrecondition(
+        registry.put("counter", new WithPrecondition(
             new Geq(new LastDamageDealt(), 1.0),
             new Move(
                 "Counter", Element.FIGHTING,
@@ -419,7 +419,7 @@ public class MoveRegistry
         ));
 
         // Psywave — inflicts level-scaled damage in [0.5 * level, 1.5 * level], floored at 1
-        registry.put("Psywave", new Move(
+        registry.put("psywave", new Move(
             "Psywave", Element.PSYCHIC,
             new Attempt(
                 "Psywave",
@@ -434,7 +434,7 @@ public class MoveRegistry
         ));
 
         // Brine — 65 base power, doubling to 130 when defender HP <= 50% max HP
-        registry.put("Brine", new Move(
+        registry.put("brine", new Move(
             "Brine", Element.WATER,
             new Attempt(
                 "Brine",
@@ -453,7 +453,7 @@ public class MoveRegistry
         ));
 
         // Endeavor — sets defender's HP to attacker's HP when attacker HP < defender HP
-        registry.put("Endeavor", new WithPrecondition(
+        registry.put("endeavor", new WithPrecondition(
             new And<>(
                 new Leq(new CurrentHP(ATK), new CurrentHP(DEF)),
                 new Not<>(new Geq(new CurrentHP(ATK), new CurrentHP(DEF)))
@@ -468,7 +468,7 @@ public class MoveRegistry
         ));
 
         // Venoshock — 65 base power, doubling to 130 when defender is poisoned or badly poisoned
-        registry.put("Venoshock", new Move(
+        registry.put("venoshock", new Move(
             "Venoshock", Element.POISON,
             new Attempt(
                 "Venoshock",
@@ -483,13 +483,13 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("SunnyDay", new Move(
+        registry.put("sunny-day", new Move(
             "Sunny Day",
             Element.FIRE,
             new Attempt("Sunny Day", new SetWeather(Weather.SUN))
         ));
 
-        registry.put("SolarBeam", new Move(
+        registry.put("solar-beam", new Move(
             "Solar Beam",
             Element.GRASS,
             new Attempt(
@@ -506,7 +506,7 @@ public class MoveRegistry
         ));
 
         // Struggle — the exhausted-moveset fallback; 50 power, 1/4 max HP recoil
-        registry.put("Struggle", new Move(
+        registry.put("struggle", new Move(
             "Struggle",
             Element.NORMAL,
             new Attempt(
@@ -519,7 +519,7 @@ public class MoveRegistry
         ));
 
         // Roar — priority -6; forces defender to switch, fails if defender has no healthy bench
-        registry.put("Roar", new WithPrecondition(
+        registry.put("roar", new WithPrecondition(
             new HasBenchPokemon(DEF),
             new Move(
                 "Roar",

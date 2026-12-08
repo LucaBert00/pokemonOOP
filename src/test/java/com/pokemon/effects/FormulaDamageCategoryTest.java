@@ -31,7 +31,7 @@ class FormulaDamageCategoryTest {
                 160,
                 50,
                 60,
-                List.of(MoveRegistry.get("Tackle"))
+                List.of(MoveRegistry.get("tackle"))
         );
     }
 
@@ -49,7 +49,7 @@ class FormulaDamageCategoryTest {
                 50,
                 20,
                 40,
-                List.of(MoveRegistry.get("Tackle"))
+                List.of(MoveRegistry.get("tackle"))
         );
     }
 
@@ -97,28 +97,28 @@ class FormulaDamageCategoryTest {
     @Test
     void moveRegistryRoutesRegisteredSpecialAndPhysicalMovesToExpectedStats() {
         List<String> specialMoves = List.of(
-                "Ember",
-                "Flamethrower",
-                "WaterGun",
-                "Surf",
-                "Thunderbolt",
-                "Thunder",
-                "MegaDrain",
-                "IceBeam",
-                "SludgeBomb"
+                "ember",
+                "flamethrower",
+                "water-gun",
+                "surf",
+                "thunderbolt",
+                "thunder",
+                "mega-drain",
+                "ice-beam",
+                "sludge-bomb"
         );
         List<String> physicalMoves = List.of(
-                "Tackle",
-                "BodySlam",
-                "TripleKick",
-                "JumpKick",
-                "FuryAttack",
-                "VineWhip",
-                "Scratch",
-                "QuickAttack",
-                "RockThrow",
-                "KarateChop",
-                "CrossChop"
+                "tackle",
+                "body-slam",
+                "triple-kick",
+                "jump-kick",
+                "fury-attack",
+                "vine-whip",
+                "scratch",
+                "quick-attack",
+                "rock-throw",
+                "karate-chop",
+                "cross-chop"
         );
 
         // Seed 514L produces an initial roll of ~0.6851 (< 0.70), so every registered move hits.

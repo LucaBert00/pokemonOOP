@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "source": "pokeapi-v2",
+  "syncedAt": "2026-12-08T00:00:00Z",
+  "pokemon": [
+    {
+      "speciesId": 25,
+      "speciesSlug": "pikachu",
+      "formSlug": "pikachu",
+      "isDefaultForm": true,
+      "displayName": "Pikachu",
+      "types": ["ELECTRIC"],
+      "baseStats": { "hp": 35, "attack": 55, "defense": 40, "spAttack": 50, "spDefense": 50, "speed": 90 },
+      "abilitySlug": "static",
+      "moves": ["thunder-wave", "thunderbolt", "thunder", "quick-attack"]
+    },
+    {
+      "speciesId": 4,
+      "speciesSlug": "charmander",
+      "formSlug": "charmander",
+      "isDefaultForm": true,
+      "displayName": "Charmander",
+      "types": ["FIRE"],
+      "baseStats": { "hp": 39, "attack": 52, "defense": 43, "spAttack": 60, "spDefense": 50, "speed": 65 },
+      "abilitySlug": "blaze",
+      "moves": ["ember", "scratch", "flamethrower", "swords-dance"]
+    },
+    {
+      "speciesId": 7,
+      "speciesSlug": "squirtle",
+      "formSlug": "squirtle",
+      "isDefaultForm": true,
+      "displayName": "Squirtle",
+      "types": ["WATER"],
+      "baseStats": { "hp": 44, "attack": 48, "defense": 65, "spAttack": 50, "spDefense": 64, "speed": 43 },
+      "abilitySlug": "torrent",
+      "moves": ["water-gun", "tackle", "surf", "recover"]
+    },
+    {
+      "speciesId": 1,
+      "speciesSlug": "bulbasaur",
+      "formSlug": "bulbasaur",
+      "isDefaultForm": true,
+      "displayName": "Bulbasaur",
+      "types": ["GRASS", "POISON"],
+      "baseStats": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 },
+      "abilitySlug": "overgrow",
+      "moves": ["vine-whip", "mega-drain", "body-slam", "swords-dance"]
+    },
+    {
+      "speciesId": 95,
+      "speciesSlug": "onix",
+      "formSlug": "onix",
+      "isDefaultForm": true,
+      "displayName": "Onix",
+      "types": ["ROCK", "GROUND"],
+      "baseStats": { "hp": 35, "attack": 45, "defense": 160, "spAttack": 30, "spDefense": 45, "speed": 70 },
+      "abilitySlug": "sturdy",
+      "moves": ["rock-throw", "roar", "counter", "guillotine"]
+    },
+    {
+      "speciesId": 66,
+      "speciesSlug": "machop",
+      "formSlug": "machop",
+      "isDefaultForm": true,
+      "displayName": "Machop",
+      "types": ["FIGHTING"],
+      "baseStats": { "hp": 70, "attack": 80, "defense": 50, "spAttack": 35, "spDefense": 35, "speed": 35 },
+      "abilitySlug": "guts",
+      "moves": ["karate-chop", "triple-kick", "jump-kick", "cross-chop"]
+    },
+    {
+      "speciesId": 18,
+      "speciesSlug": "pidgeot",
+      "formSlug": "pidgeot",
+      "isDefaultForm": true,
+      "displayName": "Pidgeot",
+      "types": ["NORMAL", "FLYING"],
+      "baseStats": { "hp": 83, "attack": 80, "defense": 75, "spAttack": 70, "spDefense": 70, "speed": 101 },
+      "abilitySlug": "intimidate",
+      "moves": ["endeavor", "body-slam", "quick-attack", "fury-attack"]
+    },
+    {
+      "speciesId": 94,
+      "speciesSlug": "gengar",
+      "formSlug": "gengar",
+      "isDefaultForm": true,
+      "displayName": "Gengar",
+      "types": ["GHOST", "POISON"],
+      "baseStats": { "hp": 60, "attack": 65, "defense": 60, "spAttack": 130, "spDefense": 75, "speed": 110 },
+      "abilitySlug": "cursed-body",
+      "moves": ["body-slam", "mega-drain", "pain-split", "thunder-wave"]
+    },
+    {
+      "speciesId": 93,
+      "speciesSlug": "haunter",
+      "formSlug": "haunter",
+      "isDefaultForm": true,
+      "displayName": "Haunter",
+      "types": ["GHOST", "POISON"],
+      "baseStats": { "hp": 45, "attack": 50, "defense": 45, "spAttack": 115, "spDefense": 55, "speed": 95 },
+      "abilitySlug": "levitate",
+      "moves": ["will-o-wisp", "sludge-bomb", "mega-drain", "guillotine"]
+    },
+    {
+      "speciesId": 38,
+      "speciesSlug": "ninetales",
+      "formSlug": "ninetales",
+      "isDefaultForm": true,
+      "displayName": "Ninetales",
+      "types": ["FIRE"],
+      "baseStats": { "hp": 73, "attack": 76, "defense": 75, "spAttack": 81, "spDefense": 100, "speed": 100 },
+      "abilitySlug": "flash-fire",
+      "moves": ["sunny-day", "solar-beam", "flamethrower", "will-o-wisp"]
+    },
+    {
+      "speciesId": 110,
+      "speciesSlug": "weezing",
+      "formSlug": "weezing",
+      "isDefaultForm": true,
+      "displayName": "Weezing",
+      "types": ["POISON"],
+      "baseStats": { "hp": 65, "attack": 90, "defense": 120, "spAttack": 85, "spDefense": 70, "speed": 60 },
+      "abilitySlug": "levitate",
+      "moves": ["toxic", "sludge-bomb", "body-slam", "self-destruct"]
+    },
+    {
+      "speciesId": 47,
+      "speciesSlug": "parasect",
+      "formSlug": "parasect",
+      "isDefaultForm": true,
+      "displayName": "Parasect",
+      "types": ["BUG", "GRASS"],
+      "baseStats": { "hp": 60, "attack": 95, "defense": 80, "spAttack": 60, "spDefense": 80, "speed": 30 },
+      "abilitySlug": "effect-spore",
+      "moves": ["spore", "mega-drain", "scratch", "swords-dance"]
+    },
+    {
+      "speciesId": 131,
+      "speciesSlug": "lapras",
+      "formSlug": "lapras",
+      "isDefaultForm": true,
+      "displayName": "Lapras",
+      "types": ["WATER", "ICE"],
+      "baseStats": { "hp": 130, "attack": 85, "defense": 80, "spAttack": 85, "spDefense": 95, "speed": 60 },
+      "abilitySlug": "drizzle",
+      "moves": ["ice-beam", "surf", "water-gun", "body-slam"]
+    },
+    {
+      "speciesId": 87,
+      "speciesSlug": "dewgong",
+      "formSlug": "dewgong",
+      "isDefaultForm": true,
+      "displayName": "Dewgong",
+      "types": ["WATER", "ICE"],
+      "baseStats": { "hp": 90, "attack": 70, "defense": 80, "spAttack": 70, "spDefense": 95, "speed": 70 },
+      "abilitySlug": "thick-fat",
+      "moves": ["ice-beam", "brine", "surf", "recover"]
+    },
+    {
+      "speciesId": 89,
+      "speciesSlug": "muk",
+      "formSlug": "muk",
+      "isDefaultForm": true,
+      "displayName": "Muk",
+      "types": ["POISON"],
+      "baseStats": { "hp": 105, "attack": 105, "defense": 75, "spAttack": 65, "spDefense": 100, "speed": 50 },
+      "abilitySlug": "stench",
+      "moves": ["toxic", "sludge-bomb", "body-slam", "venoshock"]
+    },
+    {
+      "speciesId": 65,
+      "speciesSlug": "alakazam",
+      "formSlug": "alakazam",
+      "isDefaultForm": true,
+      "displayName": "Alakazam",
+      "types": ["PSYCHIC"],
+      "baseStats": { "hp": 55, "attack": 50, "defense": 45, "spAttack": 135, "spDefense": 95, "speed": 120 },
+      "abilitySlug": "synchronize",
+      "moves": ["psywave", "recover", "quick-attack", "guillotine"]
+    }
+  ]
+}

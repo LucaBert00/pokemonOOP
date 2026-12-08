@@ -10,7 +10,7 @@ import java.util.Scanner;
 import java.util.stream.Collectors;
 
 /**
- * Entry point. Loads the Pokémon roster from pokemon.csv,
+ * Entry point. Loads the Pokémon roster from the JSON catalog (data/pokemon.json),
  * lets the player choose 1v1 or 2v2, pick their team, assigns a random
  * opponent team, then starts the battle engine.
  *
@@ -37,7 +37,7 @@ public class Main
         List<Battler> roster = PokemonLoader.loadAll();
         if (roster.isEmpty())
         {
-            System.out.println("No Pokémon found! Check pokemon.csv in resources.");
+            System.out.println("No Pokémon found! Check data/pokemon.json in resources.");
             return;
         }
 

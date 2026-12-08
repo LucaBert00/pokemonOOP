@@ -57,9 +57,9 @@ class Fase1EdgeCaseTest
     @Test
     void thunderWaveOnGroundAndParalyzedDefenderPrintsImmunityFirst()
     {
-        IMove thunderWave = MoveRegistry.get("ThunderWave");
+        IMove thunderWave = MoveRegistry.get("thunder-wave");
         Battler attacker = new Battler("Pikachu", List.of(Element.ELECTRIC), 150, 50, 80, 60, 80, 60, 90, List.of(thunderWave));
-        Battler defender = new Battler("Sandslash", List.of(Element.GROUND), 150, 50, 100, 110, 45, 55, 65, List.of(MoveRegistry.get("Tackle")));
+        Battler defender = new Battler("Sandslash", List.of(Element.GROUND), 150, 50, 100, 110, 45, 55, 65, List.of(MoveRegistry.get("tackle")));
 
         // Pre-apply paralysis so both outer immunity (Ground) and inner precondition (already paralyzed) apply
         new Paralysis(new Defender()).apply(new Battle(attacker, defender, 42L));
@@ -79,9 +79,9 @@ class Fase1EdgeCaseTest
     @Test
     void willOWispOnFireAndBurnedDefenderPrintsImmunityFirst()
     {
-        IMove willOWisp = MoveRegistry.get("WillOWisp");
+        IMove willOWisp = MoveRegistry.get("will-o-wisp");
         Battler attacker = new Battler("Gengar", List.of(Element.GHOST, Element.POISON), 150, 50, 65, 60, 130, 75, 110, List.of(willOWisp));
-        Battler defender = new Battler("Charizard", List.of(Element.FIRE, Element.FLYING), 150, 50, 84, 78, 109, 85, 100, List.of(MoveRegistry.get("Tackle")));
+        Battler defender = new Battler("Charizard", List.of(Element.FIRE, Element.FLYING), 150, 50, 84, 78, 109, 85, 100, List.of(MoveRegistry.get("tackle")));
 
         // Pre-apply burn so both outer immunity (Fire) and inner precondition (already burned) apply
         new Burn(new Defender()).apply(new Battle(attacker, defender, 42L));
@@ -101,9 +101,9 @@ class Fase1EdgeCaseTest
     @Test
     void furyAttackStopsImmediatelyWhenDefenderFaints()
     {
-        IMove furyAttack = MoveRegistry.get("FuryAttack");
+        IMove furyAttack = MoveRegistry.get("fury-attack");
         Battler attacker = new Battler("Raticate", List.of(Element.NORMAL), 150, 50, 95, 60, 50, 70, 97, List.of(furyAttack));
-        Battler defender = new Battler("Caterpie", List.of(Element.BUG), 1, 50, 30, 35, 20, 20, 45, List.of(MoveRegistry.get("Tackle")));
+        Battler defender = new Battler("Caterpie", List.of(Element.BUG), 1, 50, 30, 35, 20, 20, 45, List.of(MoveRegistry.get("tackle")));
 
         // Seed 42L: Weighted rolls 3 hits (0.72756), first accuracy roll passes (< 0.85), KOing 1-HP defender on hit 1
         Battle battle = new Battle(attacker, defender, 42L);
@@ -118,9 +118,9 @@ class Fase1EdgeCaseTest
     @Test
     void bodySlamTriggersParalysisOnDeterministicSeed()
     {
-        IMove bodySlam = MoveRegistry.get("BodySlam");
+        IMove bodySlam = MoveRegistry.get("body-slam");
         Battler attacker = new Battler("Snorlax", List.of(Element.NORMAL), 220, 50, 110, 65, 65, 110, 30, List.of(bodySlam));
-        Battler defender = new Battler("Blastoise", List.of(Element.WATER), 200, 50, 83, 100, 85, 105, 78, List.of(MoveRegistry.get("Tackle")));
+        Battler defender = new Battler("Blastoise", List.of(Element.WATER), 200, 50, 83, 100, 85, 105, 78, List.of(MoveRegistry.get("tackle")));
 
         // Seed 1L: 1st roll 0.7309 (< 1.0 hit), 2nd roll 0.4100 (damage factor), 3rd roll 0.2077 (< 0.30 paralysis)
         Battle battle = new Battle(attacker, defender, 1L);
@@ -138,7 +138,7 @@ class Fase1EdgeCaseTest
     @Test
     void jumpKickMissFaintsAttackerOnCrashDamage()
     {
-        IMove jumpKick = MoveRegistry.get("JumpKick");
+        IMove jumpKick = MoveRegistry.get("jump-kick");
         IMove splashNoOp = new Move("Wait", Element.NORMAL, battle -> { });
 
         // Attacker starts at 40 / 100 HP (<= 50% max HP) so 50% crash damage (50 HP) faints it

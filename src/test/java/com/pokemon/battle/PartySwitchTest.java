@@ -305,7 +305,7 @@ class PartySwitchTest
     @Test
     void roarFailsIn1v1AndWhenDefenderBenchHasFainted()
     {
-        IMove roar = MoveRegistry.get("Roar");
+        IMove roar = MoveRegistry.get("roar");
         assertEquals(-6, roar.priority(), "Roar must have priority -6");
 
         Battler user1v1 = battler("Onix", 300, 100, List.of(roar));
@@ -329,7 +329,7 @@ class PartySwitchTest
     @Test
     void roarSucceedsIn2v2AndEngineTracksDraggedOutActive()
     {
-        IMove roar   = MoveRegistry.get("Roar");
+        IMove roar   = MoveRegistry.get("roar");
         IMove finish = guaranteedStrike("Finish", 400);
 
         Battler user      = battler("Onix", 500, 120, List.of(roar, finish));
@@ -353,7 +353,7 @@ class PartySwitchTest
     @Test
     void fasterRoarCancelsDraggedOutDefendersQueuedActionForThatRound()
     {
-        IMove roar = MoveRegistry.get("Roar");
+        IMove roar = MoveRegistry.get("roar");
 
         Battler fastUser     = battler("FastRoarer", 500, 200, List.of(roar, guaranteedStrike("KO", 500)));
         Battler slowRoarLead = battler("CpuLead", 200, 50, List.of(roar));
@@ -377,14 +377,14 @@ class PartySwitchTest
     @Test
     void roarIsAssignedToOnixInPokemonCsv()
     {
-        IMove roar = MoveRegistry.get("Roar");
+        IMove roar = MoveRegistry.get("roar");
         Battler onix = PokemonLoader.loadAll().stream()
             .filter(b -> "Onix".equals(b.getName()))
             .findFirst()
-            .orElseThrow(() -> new AssertionError("Onix missing from pokemon.csv"));
+            .orElseThrow(() -> new AssertionError("Onix missing from data/pokemon.json"));
 
         assertTrue(onix.getMoves().contains(roar),
-            "Onix must carry Roar in pokemon.csv");
+            "Onix must carry Roar in data/pokemon.json");
     }
 
     @Test

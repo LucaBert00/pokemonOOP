@@ -373,7 +373,7 @@ public class BattleEngine
         }
         if (usable.isEmpty())
         {
-            return MoveRegistry.get("Struggle");
+            return MoveRegistry.get("struggle");
         }
         return usable.get(random.nextInt(usable.size()));
     }
@@ -390,7 +390,7 @@ public class BattleEngine
         if (!player.hasAnyPp() && !canSwitch)
         {
             System.out.println("  " + player.getName() + " has no moves left!");
-            return RoundAction.ofMove(MoveRegistry.get("Struggle"));
+            return RoundAction.ofMove(MoveRegistry.get("struggle"));
         }
 
         Battle selectionView = new Battle(playerParty, cpuParty, random);

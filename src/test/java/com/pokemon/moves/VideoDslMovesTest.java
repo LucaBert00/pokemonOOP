@@ -53,7 +53,7 @@ class VideoDslMovesTest
             80,
             80,
             speed,
-            List.of(MoveRegistry.get("Tackle"))
+            List.of(MoveRegistry.get("tackle"))
         );
         b.setCurrentHp(currentHp);
         return b;
@@ -95,7 +95,7 @@ class VideoDslMovesTest
     @Test
     void painSplitAveragesEvenAndOddHpSumsWithFlooring()
     {
-        IMove painSplit = MoveRegistry.get("PainSplit");
+        IMove painSplit = MoveRegistry.get("pain-split");
 
         // Even sum: (20 + 80) / 2 = 50
         Battler evenAttacker = battler("Attacker", Element.NORMAL, 100, 20, 50, 80);
@@ -123,7 +123,7 @@ class VideoDslMovesTest
     @Test
     void selfDestructInflictsDamageAndFaintsAttacker()
     {
-        IMove selfDestruct = MoveRegistry.get("SelfDestruct");
+        IMove selfDestruct = MoveRegistry.get("self-destruct");
         Battler attacker = battler("Voltorb", Element.ELECTRIC, 150, 150, 50, 100);
         Battler defender = battler("Snorlax", Element.NORMAL, 500, 500, 50, 30);
         Battle battle = new Battle(attacker, defender, 42L);
@@ -139,7 +139,7 @@ class VideoDslMovesTest
     @Test
     void counterHasNegativePriorityFailsAtZeroDamageAndDoublesLastDamageDealt()
     {
-        IMove counter = MoveRegistry.get("Counter");
+        IMove counter = MoveRegistry.get("counter");
         assertEquals(-5, counter.priority(), "Counter must have priority -5");
 
         // Fails when lastDamageDealt == 0
@@ -165,7 +165,7 @@ class VideoDslMovesTest
     @Test
     void psywaveDealsLevelScaledDamageWithinHalfToOnePointFiveTimesLevel()
     {
-        IMove psywave = MoveRegistry.get("Psywave");
+        IMove psywave = MoveRegistry.get("psywave");
         int level = 50;
         Battler attacker = battler("Alakazam", Element.PSYCHIC, 150, 150, level, 120);
         Battler defender = battler("Chansey", Element.NORMAL, 500, 500, 50, 50);
@@ -182,7 +182,7 @@ class VideoDslMovesTest
     @Test
     void endeavorFailsWhenAttackerHpGeqDefenderAndEqualizesWhenLower()
     {
-        IMove endeavor = MoveRegistry.get("Endeavor");
+        IMove endeavor = MoveRegistry.get("endeavor");
 
         // Fails when attacker HP == defender HP
         Battler equalAtk = battler("Rattata", Element.NORMAL, 150, 80, 50, 90);
@@ -308,7 +308,7 @@ class VideoDslMovesTest
     @Test
     void psywaveFloorsDamageAtOneEvenWhenScaledProductIsZero()
     {
-        IMove psywave = MoveRegistry.get("Psywave");
+        IMove psywave = MoveRegistry.get("psywave");
         // Level 0 causes Level(ATK) * Between(0.5, 1.5) == 0.0; Max(1, ...) must floor to 1
         Battler zeroLevelAttacker = battler("Alakazam", Element.PSYCHIC, 150, 150, 0, 120);
         Battler defender = battler("Chansey", Element.NORMAL, 500, 500, 50, 50);
@@ -323,7 +323,7 @@ class VideoDslMovesTest
     @Test
     void brineDealsBasePowerAboveHalfHpAndDoublesPowerAtOrBelowHalfHp()
     {
-        IMove brine = MoveRegistry.get("Brine");
+        IMove brine = MoveRegistry.get("brine");
 
         // Above 50% HP (101/200): base power 65 -> 29 damage on seed 42L
         Battler atkAbove = battler("Dewgong", Element.NORMAL, 200, 200, 50, 80);
@@ -374,7 +374,7 @@ class VideoDslMovesTest
     @Test
     void guillotineFailsPreconditionWhenAttackerLevelIsLowerThanDefender()
     {
-        IMove guillotine = MoveRegistry.get("Guillotine");
+        IMove guillotine = MoveRegistry.get("guillotine");
         Battler lowerAtk = battler("Onix", Element.ROCK, 200, 200, 40, 70);
         Battler higherDef = battler("Snorlax", Element.NORMAL, 250, 250, 50, 30);
         Battle battle = new Battle(lowerAtk, higherDef, 4110L);
@@ -391,7 +391,7 @@ class VideoDslMovesTest
     @Test
     void guillotineUsesThirtyPercentAccuracyAtEqualLevels()
     {
-        IMove guillotine = MoveRegistry.get("Guillotine");
+        IMove guillotine = MoveRegistry.get("guillotine");
 
         // Seed 4110L: first nextDouble() < 0.30 -> hits and KOs equal-level defender
         Battler atkHit = battler("Onix", Element.ROCK, 200, 200, 50, 70);
@@ -412,7 +412,7 @@ class VideoDslMovesTest
     @Test
     void guillotineScalesAccuracyWithLevelAdvantage()
     {
-        IMove guillotine = MoveRegistry.get("Guillotine");
+        IMove guillotine = MoveRegistry.get("guillotine");
 
         // Lv.70 vs Lv.50 -> accuracy = (70 - 50 + 30) / 100 = 0.50
         // Seed 6439L (~0.301) missed at 0.30, so hitting here proves scaled 0.50 threshold
@@ -428,7 +428,7 @@ class VideoDslMovesTest
     void venoshockPowerEvaluatesTo65NormallyAndDoublesTo130AgainstEitherPoisonStatus()
     {
         // Ensures Venoshock is registered in MoveRegistry
-        assertNotNull(MoveRegistry.get("Venoshock"));
+        assertNotNull(MoveRegistry.get("venoshock"));
 
         ConditionalNumber venoshockPower = new ConditionalNumber(
             new For(new Defender(), new Or<>(new IsPoisoned(), new IsBadlyPoisoned())),
@@ -461,7 +461,7 @@ class VideoDslMovesTest
     @Test
     void venoshockExecuteDoublesDamageAgainstPoisonedAndBadlyPoisonedDefenders()
     {
-        IMove venoshock = MoveRegistry.get("Venoshock");
+        IMove venoshock = MoveRegistry.get("venoshock");
 
         // Unstatused defender: base power 65 -> 29 damage on seed 42L
         Battler atkClean = battler("User", Element.NORMAL, 200, 200, 50, 80);
@@ -521,7 +521,7 @@ class VideoDslMovesTest
 
     private static long findTripleKickSeed(int expectedConnectedHits)
     {
-        IMove tripleKick = MoveRegistry.get("TripleKick");
+        IMove tripleKick = MoveRegistry.get("triple-kick");
         for (long seed = 0L; seed < 10_000L; seed++)
         {
             Battler atk = battler("Machop", Element.FIGHTING, 200, 200, 50, 35);
@@ -575,7 +575,7 @@ class VideoDslMovesTest
     @Test
     void tripleKickEscalatesAcrossAllThreeHitsUnderSeed42()
     {
-        IMove tripleKick = MoveRegistry.get("TripleKick");
+        IMove tripleKick = MoveRegistry.get("triple-kick");
         Battler attacker = battler("Machop", Element.FIGHTING, 200, 200, 50, 35);
         Battler defender = battler("Snorlax", Element.NORMAL, 1000, 1000, 50, 30);
         Battle battle = new Battle(attacker, defender, 42L);
@@ -600,7 +600,7 @@ class VideoDslMovesTest
     @Test
     void tripleKickHaltsImmediatelyWhenFirstOrSecondKickMisses()
     {
-        IMove tripleKick = MoveRegistry.get("TripleKick");
+        IMove tripleKick = MoveRegistry.get("triple-kick");
 
         // Case 1: Kick 1 misses -> halts immediately, 0 damage, only 1 *Kick* rolled
         long kick1MissSeed = findTripleKickSeed(0);
