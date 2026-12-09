@@ -19,7 +19,7 @@ changing the model, and the two transcript files when a behaviour needs its sour
 
 ```bash
 mvn -q compile                                            # fast check
-mvn test                                                  # run JUnit 5 test suite (17 classes, 115 tests)
+mvn test                                                  # run JUnit 5 test suite (18 classes, 135 tests)
 mvn -q clean package                                      # build the executable JAR
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar              # play (Java 27+)
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42    # deterministic battle
@@ -46,7 +46,7 @@ On Windows PowerShell: `& "$env:JAVA_HOME\bin\java" -jar target/PokemonOOP-1.0-S
 `com.pokemon` houses `Main` (CLI mode/team selection and `--seed` parsing) and `BattleEngine` (round loop, status gates, PP tracking, voluntary/forced switching, faint replacement, and entry triggers). Domain packages under `com.pokemon`:
 
 - `api` — the six core DSL interfaces (`IMove`, `IAttempt`, `IEffect`, `ICondition<T>`, `INumber`, `ITarget`)
-- `abilities` — `Ability` immutable declarative hook bundle (`onEntry`, `blocksOhko`, `survivesLethalHit`, `Ability.NONE`)
+- `abilities` — `Ability` immutable declarative hook bundle (`slug`, `shortEffect`, `onEntry`, `blocksOhko`, `survivesLethalHit`, `isActive`/`isPassive`, `Ability.NEVER`, `Ability.active(...)`, `Ability.passive(...)`, `Ability.NONE` using `NoEffect.INSTANCE`)
 - `battle` — `Battle`, `Party`, `Battler`, `TurnOrder`, `Element`, `MajorStatus`, `Weather`
 - `moves` — `Move` leaf and `IMove` decorators (`WithPrecondition`, `WithApplicability`)
 - `attempts` — `Attempt` leaf, `Cascade` (fixed or step-indexed), `Combo`
@@ -75,12 +75,12 @@ Before adding a class, check whether an existing composite already expresses the
 
 ## Verification
 
-1. `mvn test` (17 JUnit 5 test classes, 115 tests) and `mvn -q clean package` must pass with 0 failures and 0 errors.
+1. `mvn test` (18 JUnit 5 test classes, 135 tests) and `mvn -q clean package` must pass with 0 failures and 0 errors.
 2. Run the JAR (optionally with `--seed <long>`). Drive a full battle: select battle mode (`[1]` 1v1 or `[2]` 2v2), pick 1 or 2 Pokémon, choose moves `(current/max)` PP or `[n] Switch Pokémon` (and replacement on faint in 2v2), and verify menu names, ability entry effects, and failure messages.
 3. If a change touches damage, status, abilities, switching, PP, or turn order, play until a party faints.
 4. Report anything you could not verify. Do not claim a behaviour works because the code looks right.
 
-Fases 1–4 (`#1`–`#38`) are complete, and Fase 5 (`#39`) is underway: `#40`–`#44` delivered the Gson + shaded uber-JAR build, normalized JSON catalog (`src/main/resources/data/{pokemon,moves,abilities}.json`), lowercase kebab-case registry slugs, authentic catalog PP, Passive Ability fallback, and permanent retirement of `pokemon.csv`.
+Fases 1–4 (`#1`–`#38`) are complete, and Fase 5 (`#39`) is underway: `#40`–`#45` delivered the Gson + shaded uber-JAR build, normalized JSON catalog (`src/main/resources/data/{pokemon,moves,abilities}.json`), lowercase kebab-case registry slugs, authentic catalog PP, full `abilities.json` loading in `AbilityRegistry` with Passive Catalog Ability fallback, and permanent retirement of `pokemon.csv`.
 
 This repository has no web UI, so Playwright is not part of normal verification. If it is used (for example to research the videos), its output lives in `.playwright-mcp/`, which is ignored and must never be committed or pushed.
 
