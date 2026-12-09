@@ -77,6 +77,26 @@ public final class Catalog
         }
     }
 
+    /** Loads and validates only {@code abilities.json} from the classpath Snapshot. */
+    public static List<AbilityEntry> loadAbilitiesFromClasspath()
+    {
+        try (Reader abilitiesReader = openResource(ABILITIES_RESOURCE))
+        {
+            return loadAbilities(abilitiesReader);
+        }
+        catch (IOException e)
+        {
+            throw new IllegalStateException("Failed to close catalog resource stream", e);
+        }
+    }
+
+    /** Parses and validates an {@code abilities.json} document from a reader. */
+    public static List<AbilityEntry> loadAbilities(Reader abilitiesReader)
+    {
+        Objects.requireNonNull(abilitiesReader, "abilitiesReader must not be null");
+        return List.copyOf(parseAbilities(abilitiesReader).values());
+    }
+
     /** Loads a normalized catalog snapshot from a filesystem directory. */
     public static Catalog loadFromDirectory(Path dir)
     {
@@ -100,33 +120,14 @@ public final class Catalog
         Objects.requireNonNull(movesReader, "movesReader must not be null");
         Objects.requireNonNull(abilitiesReader, "abilitiesReader must not be null");
 
-        AbilitiesEnvelope abilitiesEnv = parseEnvelope(abilitiesReader, AbilitiesEnvelope.class, "abilities.json");
-        validateEnvelope(abilitiesEnv.schemaVersion, abilitiesEnv.source, abilitiesEnv.abilities, "abilities.json");
+        Map<String, AbilityEntry> abilitiesBySlug = parseAbilities(abilitiesReader);
+        List<AbilityEntry> abilitiesList = List.copyOf(abilitiesBySlug.values());
 
         MovesEnvelope movesEnv = parseEnvelope(movesReader, MovesEnvelope.class, "moves.json");
         validateEnvelope(movesEnv.schemaVersion, movesEnv.source, movesEnv.moves, "moves.json");
 
         PokemonEnvelope pokemonEnv = parseEnvelope(pokemonReader, PokemonEnvelope.class, "pokemon.json");
         validateEnvelope(pokemonEnv.schemaVersion, pokemonEnv.source, pokemonEnv.pokemon, "pokemon.json");
-
-        Map<String, AbilityEntry> abilitiesBySlug = new LinkedHashMap<>();
-        for (AbilityEntry entry : abilitiesEnv.abilities)
-        {
-            if (entry == null)
-            {
-                throw new IllegalArgumentException("Null entry in abilities.json");
-            }
-            requireNonBlank(entry.slug(), "ability.slug");
-            requireNonBlank(entry.displayName(), "ability.displayName");
-            if (entry.id() <= 0)
-            {
-                throw new IllegalArgumentException("Invalid ability id for " + entry.slug() + ": " + entry.id());
-            }
-            if (abilitiesBySlug.put(entry.slug(), entry) != null)
-            {
-                throw new IllegalArgumentException("Duplicate ability slug: " + entry.slug());
-            }
-        }
 
         Map<String, MoveEntry> movesBySlug = new LinkedHashMap<>();
         for (MoveEntry entry : movesEnv.moves)
@@ -224,7 +225,7 @@ public final class Catalog
         return new Catalog(
             pokemonEnv.pokemon,
             movesEnv.moves,
-            abilitiesEnv.abilities,
+            abilitiesList,
             pokemonByFormSlug,
             pokemonBySpeciesSlug,
             pokemonBySpeciesId,
@@ -232,6 +233,32 @@ public final class Catalog
             movesBySlug,
             abilitiesBySlug
         );
+    }
+
+    private static Map<String, AbilityEntry> parseAbilities(Reader abilitiesReader)
+    {
+        AbilitiesEnvelope abilitiesEnv = parseEnvelope(abilitiesReader, AbilitiesEnvelope.class, "abilities.json");
+        validateEnvelope(abilitiesEnv.schemaVersion, abilitiesEnv.source, abilitiesEnv.abilities, "abilities.json");
+
+        Map<String, AbilityEntry> abilitiesBySlug = new LinkedHashMap<>();
+        for (AbilityEntry entry : abilitiesEnv.abilities)
+        {
+            if (entry == null)
+            {
+                throw new IllegalArgumentException("Null entry in abilities.json");
+            }
+            requireNonBlank(entry.slug(), "ability.slug");
+            requireNonBlank(entry.displayName(), "ability.displayName");
+            if (entry.id() <= 0)
+            {
+                throw new IllegalArgumentException("Invalid ability id for " + entry.slug() + ": " + entry.id());
+            }
+            if (abilitiesBySlug.put(entry.slug(), entry) != null)
+            {
+                throw new IllegalArgumentException("Duplicate ability slug: " + entry.slug());
+            }
+        }
+        return abilitiesBySlug;
     }
 
     public List<PokemonEntry> getPokemon()
