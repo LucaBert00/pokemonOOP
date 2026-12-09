@@ -5,6 +5,7 @@ import com.pokemon.api.IMove;
 import com.pokemon.battle.Battler;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -26,10 +27,16 @@ public class PokemonLoader
     public static List<Battler> loadAll(Catalog catalog)
     {
         Objects.requireNonNull(catalog, "catalog must not be null");
+        Map<String, Ability> catalogAbilities = AbilityRegistry.loadCatalog(catalog.getAbilities());
         List<Battler> roster = new ArrayList<>(catalog.getPokemon().size());
         for (PokemonEntry entry : catalog.getPokemon())
         {
-            roster.add(toBattler(entry, catalog, MoveRegistry::get, AbilityRegistry::resolve));
+            roster.add(toBattler(
+                entry,
+                catalog,
+                MoveRegistry::get,
+                (slug, displayName) -> catalogAbilities.getOrDefault(
+                    slug, AbilityRegistry.resolve(slug, displayName))));
         }
         return roster;
     }
