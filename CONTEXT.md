@@ -30,7 +30,7 @@ additions needed to make it playable.
 | Data | `src/main/resources/data/{pokemon,moves,abilities}.json` (16 starter Forms, 38 moves, 15 abilities) |
 | Registries | `MoveRegistry` (38 kebab-case moves), `AbilityRegistry` (15 cataloged kebab-case abilities from `abilities.json`: 3 active hook bundles + 12 Passive Catalog Abilities) |
 | Dependencies | `com.google.code.gson:gson` (`2.11.0`) as the sole runtime dependency; JUnit 5 (`5.14.2`) is `test`-scoped |
-| Tests | 18 JUnit 5 classes, 135 passing tests (`mvn test`) |
+| Tests | 19 JUnit 5 classes, 144 passing tests (`mvn test`) |
 
 ## Build and run
 
@@ -202,6 +202,7 @@ Catalog.loadFromClasspath() validates schema version, uniqueness, Element enum v
 - **Packaging & JSON runtime (`#41`):** `com.google.code.gson:gson` (`2.11.0`) is configured as the sole runtime dependency in `pom.xml`, and `maven-shade-plugin` (`3.6.0`) packages `target/PokemonOOP-1.0-SNAPSHOT.jar` as a self-contained runnable uber-JAR (`Main-Class: com.pokemon.Main`), unblocking `#44`.
 - **Normalized JSON Catalog & Cutover (`#44`):** `MoveCategory.STATUS` (guarded in `FormulaDamage`), immutable catalog records (`Catalog`, `PokemonEntry`, `MoveEntry`, `AbilityEntry`, `MoveMeta`, `StatChange`, `BaseStats`), Gson loader/validator (`Catalog.loadFromClasspath()`), lowercase kebab-case `MoveRegistry` & `AbilityRegistry` slugs, `PokemonLoader` cutover with authentic catalog `pp` and Passive Ability fallback, and permanent deletion of `src/main/resources/pokemon.csv` (17 JUnit 5 classes, 115 tests).
 - **Full JSON Ability Catalog & Passive Fallback (`#45`):** `NoEffect.INSTANCE`, immutable `Ability` catalog metadata (`slug`, `shortEffect`, `isActive`/`isPassive`, `Ability.NEVER`, `Ability.active(...)`, `Ability.passive(...)`), `Catalog.loadAbilitiesFromClasspath()` / `loadAbilities(Reader)`, and full `abilities.json` binding in `AbilityRegistry` (`keys()` for all cataloged slugs, `activeKeys()` for active hook bundles, `loadCatalog(...)` for arbitrary JSON snapshots, and non-null Passive Catalog Ability resolution on every valid key).
+- **Hybrid DSL Move Compiler (`#46`):** `CompilationStatus` (`CURATED`, `COMPILED`, `UNSUPPORTED`), `CompiledMove`, and `MoveCompiler` in `com.pokemon.data` resolve the 42 curated overrides first (all 38 Fase 4 moves + `rain-dance`, `sandstorm`, `hail`, `snowscape`), strictly compile supported `moves.json` entries into pure `com.pokemon.api` object graphs (`damage`, multi-hit `Combo`, negative-`drain` recoil, 5 major-status `ailment` with inferred `WithApplicability` outside `WithPrecondition`, `heal`, `damage+ailment`, `damage+heal`, `ohko`, status/damaging `force-switch`, and Attack-only stat changes), and fall back to an inert `Move(..., Attempt(NoEffect), priority)` for unsupported exotic moves (`MoveRegistry.getCompiled(...)`, `MoveRegistry.curatedKeys()`, `MoveRegistry.curatedOverrides()`, `MoveRegistry.loadCatalog(...)`, `Catalog.loadMovesFromClasspath()`, `Catalog.loadMoves(Reader)`, and `PokemonLoader.loadAll(Catalog)`).
 
 The DSL should not change. If the API needs a new mechanic, add an implementation of an existing interface; if it only needs new data, add a loader. That boundary is the point of the design.
 
