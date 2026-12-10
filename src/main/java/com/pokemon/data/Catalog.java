@@ -30,9 +30,9 @@ public final class Catalog
 
     private static final Gson GSON = new Gson();
 
-    private final List<PokemonEntry>       pokemon;
-    private final List<MoveEntry>          moves;
-    private final List<AbilityEntry>       abilities;
+    private final List<PokemonEntry>        pokemon;
+    private final List<MoveEntry>           moves;
+    private final List<AbilityEntry>        abilities;
     private final Map<String, PokemonEntry> pokemonByFormSlug;
     private final Map<String, PokemonEntry> pokemonBySpeciesSlug;
     private final Map<Integer, PokemonEntry> pokemonBySpeciesId;
@@ -75,6 +75,26 @@ public final class Catalog
         {
             throw new IllegalStateException("Failed to close catalog resource stream", e);
         }
+    }
+
+    /** Loads and validates only {@code moves.json} from the classpath Snapshot. */
+    public static List<MoveEntry> loadMovesFromClasspath()
+    {
+        try (Reader movesReader = openResource(MOVES_RESOURCE))
+        {
+            return loadMoves(movesReader);
+        }
+        catch (IOException e)
+        {
+            throw new IllegalStateException("Failed to close catalog resource stream", e);
+        }
+    }
+
+    /** Parses and validates a {@code moves.json} document from a reader. */
+    public static List<MoveEntry> loadMoves(Reader movesReader)
+    {
+        Objects.requireNonNull(movesReader, "movesReader must not be null");
+        return List.copyOf(parseMoves(movesReader).values());
     }
 
     /** Loads and validates only {@code abilities.json} from the classpath Snapshot. */
@@ -123,42 +143,11 @@ public final class Catalog
         Map<String, AbilityEntry> abilitiesBySlug = parseAbilities(abilitiesReader);
         List<AbilityEntry> abilitiesList = List.copyOf(abilitiesBySlug.values());
 
-        MovesEnvelope movesEnv = parseEnvelope(movesReader, MovesEnvelope.class, "moves.json");
-        validateEnvelope(movesEnv.schemaVersion, movesEnv.source, movesEnv.moves, "moves.json");
+        Map<String, MoveEntry> movesBySlug = parseMoves(movesReader);
+        List<MoveEntry> movesList = List.copyOf(movesBySlug.values());
 
         PokemonEnvelope pokemonEnv = parseEnvelope(pokemonReader, PokemonEnvelope.class, "pokemon.json");
         validateEnvelope(pokemonEnv.schemaVersion, pokemonEnv.source, pokemonEnv.pokemon, "pokemon.json");
-
-        Map<String, MoveEntry> movesBySlug = new LinkedHashMap<>();
-        for (MoveEntry entry : movesEnv.moves)
-        {
-            if (entry == null)
-            {
-                throw new IllegalArgumentException("Null entry in moves.json");
-            }
-            requireNonBlank(entry.slug(), "move.slug");
-            requireNonBlank(entry.displayName(), "move.displayName");
-            if (entry.id() <= 0)
-            {
-                throw new IllegalArgumentException("Invalid move id for " + entry.slug() + ": " + entry.id());
-            }
-            if (entry.element() == null)
-            {
-                throw new IllegalArgumentException("Missing or invalid element for move: " + entry.slug());
-            }
-            if (entry.damageClass() == null)
-            {
-                throw new IllegalArgumentException("Missing or invalid damageClass for move: " + entry.slug());
-            }
-            if (entry.pp() < 0)
-            {
-                throw new IllegalArgumentException("Negative pp for move: " + entry.slug());
-            }
-            if (movesBySlug.put(entry.slug(), entry) != null)
-            {
-                throw new IllegalArgumentException("Duplicate move slug: " + entry.slug());
-            }
-        }
 
         Map<String, PokemonEntry> pokemonByFormSlug    = new LinkedHashMap<>();
         Map<String, PokemonEntry> pokemonBySpeciesSlug = new LinkedHashMap<>();
@@ -224,7 +213,7 @@ public final class Catalog
 
         return new Catalog(
             pokemonEnv.pokemon,
-            movesEnv.moves,
+            movesList,
             abilitiesList,
             pokemonByFormSlug,
             pokemonBySpeciesSlug,
@@ -233,6 +222,44 @@ public final class Catalog
             movesBySlug,
             abilitiesBySlug
         );
+    }
+
+    private static Map<String, MoveEntry> parseMoves(Reader movesReader)
+    {
+        MovesEnvelope movesEnv = parseEnvelope(movesReader, MovesEnvelope.class, "moves.json");
+        validateEnvelope(movesEnv.schemaVersion, movesEnv.source, movesEnv.moves, "moves.json");
+
+        Map<String, MoveEntry> movesBySlug = new LinkedHashMap<>();
+        for (MoveEntry entry : movesEnv.moves)
+        {
+            if (entry == null)
+            {
+                throw new IllegalArgumentException("Null entry in moves.json");
+            }
+            requireNonBlank(entry.slug(), "move.slug");
+            requireNonBlank(entry.displayName(), "move.displayName");
+            if (entry.id() <= 0)
+            {
+                throw new IllegalArgumentException("Invalid move id for " + entry.slug() + ": " + entry.id());
+            }
+            if (entry.element() == null)
+            {
+                throw new IllegalArgumentException("Missing or invalid element for move: " + entry.slug());
+            }
+            if (entry.damageClass() == null)
+            {
+                throw new IllegalArgumentException("Missing or invalid damageClass for move: " + entry.slug());
+            }
+            if (entry.pp() < 0)
+            {
+                throw new IllegalArgumentException("Negative pp for move: " + entry.slug());
+            }
+            if (movesBySlug.put(entry.slug(), entry) != null)
+            {
+                throw new IllegalArgumentException("Duplicate move slug: " + entry.slug());
+            }
+        }
+        return movesBySlug;
     }
 
     private static Map<String, AbilityEntry> parseAbilities(Reader abilitiesReader)

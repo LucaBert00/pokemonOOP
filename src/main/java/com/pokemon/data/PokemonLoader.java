@@ -27,14 +27,18 @@ public class PokemonLoader
     public static List<Battler> loadAll(Catalog catalog)
     {
         Objects.requireNonNull(catalog, "catalog must not be null");
-        Map<String, Ability> catalogAbilities = AbilityRegistry.loadCatalog(catalog.getAbilities());
+        Map<String, CompiledMove> catalogMoves     = MoveRegistry.loadCatalog(catalog.getMoves());
+        Map<String, Ability>      catalogAbilities = AbilityRegistry.loadCatalog(catalog.getAbilities());
         List<Battler> roster = new ArrayList<>(catalog.getPokemon().size());
         for (PokemonEntry entry : catalog.getPokemon())
         {
             roster.add(toBattler(
                 entry,
                 catalog,
-                MoveRegistry::get,
+                slug -> {
+                    CompiledMove compiled = catalogMoves.get(slug);
+                    return compiled != null ? compiled.move() : MoveRegistry.get(slug);
+                },
                 (slug, displayName) -> catalogAbilities.getOrDefault(
                     slug, AbilityRegistry.resolve(slug, displayName))));
         }
