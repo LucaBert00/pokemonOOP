@@ -2,29 +2,28 @@ package com.pokemon.data;
 
 import com.pokemon.api.*;
 import com.pokemon.attempts.*;
-import com.pokemon.battle.Battle;
 import com.pokemon.battle.Element;
 import com.pokemon.battle.Weather;
 import com.pokemon.conditions.*;
-import com.pokemon.conditions.HasWeather;
 import com.pokemon.effects.*;
-import com.pokemon.effects.SetWeather;
 import com.pokemon.moves.*;
 import com.pokemon.numbers.*;
 import com.pokemon.targets.*;
-
-import java.util.HashMap;
+import java.io.Reader;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * Defines all moves using the full DSL from the video.
- * Each move is constructed as a composition of IMove, IAttempt, IEffect,
- * ICondition, and INumber objects — no special cases, no switch statements.
- *
- * Shared ITarget singletons (attacker/defender) for readability.
+ * Central move registry backed by the Hybrid DSL Move Compiler (ADR-0003).
+ * Resolves curated overrides first (all 38 Fase 4 moves + weather setters),
+ * compiles normalized PokéAPI JSON entries from {@code data/moves.json} into
+ * {@code com.pokemon.api} object graphs, and provides an inert DSL fallback for
+ * unsupported exotic moves.
  */
-
 public class MoveRegistry
 {
     private static final Attacker ATK = new Attacker();
@@ -32,14 +31,18 @@ public class MoveRegistry
     private static final String   STATUS_PRECONDITION_FAILED =
         "  But it failed! Target is already affected by a major status.";
 
-    private static final Map<String, IMove> registry = new HashMap<>();
+    private static final Map<String, IMove>        CURATED_OVERRIDES = createCuratedOverrides();
+    private static final MoveCompiler              COMPILER          = new MoveCompiler(CURATED_OVERRIDES);
+    private static final Map<String, CompiledMove> REGISTRY          = loadCatalog(Catalog.loadMovesFromClasspath());
 
-    static
+    private static Map<String, IMove> createCuratedOverrides()
     {
+        Map<String, IMove> curated = new LinkedHashMap<>();
+
         // ── From the video examples ───────────────────────────────────────────
 
         // 1. Tackle  (Chapter 27)
-        registry.put("tackle", new Move(
+        curated.put("tackle", new Move(
             "Tackle", Element.NORMAL,
             new Attempt(
                 "Tackle",
@@ -49,7 +52,7 @@ public class MoveRegistry
         ));
 
         // 2. Body Slam  (Chapter 28) — damage + 30% paralysis on hit
-        registry.put("body-slam", new Move(
+        curated.put("body-slam", new Move(
             "Body Slam", Element.NORMAL,
             new Attempt(
                 "Body Slam",
@@ -64,7 +67,7 @@ public class MoveRegistry
         ));
 
         // 3. Triple Kick  (Chapter 29) — Cascade of 3 escalating attempts, 10/20/30 damage
-        registry.put("triple-kick", new Move(
+        curated.put("triple-kick", new Move(
             "Triple Kick", Element.FIGHTING,
             new Cascade(
                 3,
@@ -77,7 +80,7 @@ public class MoveRegistry
         ));
 
         // 4. Jump Kick  (Chapter 30) — crash damage on miss (half attacker's max HP)
-        registry.put("jump-kick", new Move(
+        curated.put("jump-kick", new Move(
             "Jump Kick", Element.FIGHTING,
             new Attempt(
                 "Jump Kick",
@@ -90,7 +93,7 @@ public class MoveRegistry
         ));
 
         // 5. Fury Attack  (Chapter 31) — Combo: 85% accuracy, 2–5 weighted hits
-        registry.put("fury-attack", new Move(
+        curated.put("fury-attack", new Move(
             "Fury Attack", Element.NORMAL,
             new Combo(
                 "Fury Attack",
@@ -106,9 +109,7 @@ public class MoveRegistry
         ));
 
         // 6. Thunder Wave  (Chapter 32) — full decorator chain
-        //    Precondition: defender not already paralyzed
-        //    Applicability: defender is not Ground-type
-        registry.put("thunder-wave", new WithApplicability(
+        curated.put("thunder-wave", new WithApplicability(
             new Not<>(new HasElement(Element.GROUND)),
             new WithPrecondition(
                 new Not<>(new For(DEF, new HasMajorStatus())),
@@ -126,9 +127,9 @@ public class MoveRegistry
             )
         ));
 
-        // ── Additional moves ──────────────────────────────────────────────────
+        // ── Additional Fase 4 moves ───────────────────────────────────────────
 
-        registry.put("ember", new Move(
+        curated.put("ember", new Move(
             "Ember", Element.FIRE,
             new Attempt(
                 "Ember",
@@ -136,7 +137,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("flamethrower", new Move(
+        curated.put("flamethrower", new Move(
             "Flamethrower", Element.FIRE,
             new Attempt(
                 "Flamethrower",
@@ -144,7 +145,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("water-gun", new Move(
+        curated.put("water-gun", new Move(
             "Water Gun", Element.WATER,
             new Attempt(
                 "Water Gun",
@@ -152,7 +153,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("surf", new Move(
+        curated.put("surf", new Move(
             "Surf", Element.WATER,
             new Attempt(
                 "Surf",
@@ -160,7 +161,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("thunderbolt", new WithApplicability(
+        curated.put("thunderbolt", new WithApplicability(
             new Not<>(new HasElement(Element.GROUND)),
             new Move(
                 "Thunderbolt", Element.ELECTRIC,
@@ -177,7 +178,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("thunder", new WithApplicability(
+        curated.put("thunder", new WithApplicability(
             new Not<>(new HasElement(Element.GROUND)),
             new Move(
                 "Thunder", Element.ELECTRIC,
@@ -195,7 +196,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("vine-whip", new Move(
+        curated.put("vine-whip", new Move(
             "Vine Whip", Element.GRASS,
             new Attempt(
                 "Vine Whip",
@@ -204,7 +205,7 @@ public class MoveRegistry
         ));
 
         // Mega Drain — deals damage then drains 50%
-        registry.put("mega-drain", new Move(
+        curated.put("mega-drain", new Move(
             "Mega Drain", Element.GRASS,
             new Attempt(
                 "Mega Drain",
@@ -215,7 +216,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("scratch", new Move(
+        curated.put("scratch", new Move(
             "Scratch", Element.NORMAL,
             new Attempt(
                 "Scratch",
@@ -223,7 +224,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("quick-attack", new Move(
+        curated.put("quick-attack", new Move(
             "Quick Attack", Element.NORMAL,
             new Attempt(
                 "Quick Attack",
@@ -232,7 +233,7 @@ public class MoveRegistry
             1
         ));
 
-        registry.put("rock-throw", new Move(
+        curated.put("rock-throw", new Move(
             "Rock Throw", Element.ROCK,
             new Attempt(
                 "Rock Throw",
@@ -241,7 +242,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("karate-chop", new Move(
+        curated.put("karate-chop", new Move(
             "Karate Chop", Element.FIGHTING,
             new Attempt(
                 "Karate Chop",
@@ -249,7 +250,7 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("cross-chop", new Move(
+        curated.put("cross-chop", new Move(
             "Cross Chop", Element.FIGHTING,
             new Attempt(
                 "Cross Chop",
@@ -259,7 +260,7 @@ public class MoveRegistry
         ));
 
         // Swords Dance — raises Attack by 20
-        registry.put("swords-dance", new Move(
+        curated.put("swords-dance", new Move(
             "Swords Dance", Element.NORMAL,
             new Attempt(
                 "Swords Dance",
@@ -268,7 +269,7 @@ public class MoveRegistry
         ));
 
         // Guillotine — OHKO
-        registry.put("guillotine", new WithPrecondition(
+        curated.put("guillotine", new WithPrecondition(
             new Geq(new Level(ATK), new Level(DEF)),
             new Move(
                 "Guillotine", Element.NORMAL,
@@ -289,7 +290,7 @@ public class MoveRegistry
         ));
 
         // Recover — restore half max HP
-        registry.put("recover", new Move(
+        curated.put("recover", new Move(
             "Recover", Element.NORMAL,
             new Attempt(
                 "Recover",
@@ -299,93 +300,92 @@ public class MoveRegistry
         ));
 
         // Will-O-Wisp — applies Burn; fails if defender is already affected or is Fire-type
-        registry.put("will-o-wisp", new WithApplicability(
-                new Not<>(new HasElement(Element.FIRE)),
-                new WithPrecondition(
-                        new Not<>(new For(DEF, new HasMajorStatus())),
-                        new Move(
-                                "Will-O-Wisp", Element.FIRE,
-                                new Attempt(
-                                        "Will-O-Wisp",
-                                        new Probability<>(0.85),
-                                        new Burn(DEF),
-                                        new NoEffect(),
-                                        new NoEffect()
-                                )
-                        ),
-                        STATUS_PRECONDITION_FAILED
-                )
+        curated.put("will-o-wisp", new WithApplicability(
+            new Not<>(new HasElement(Element.FIRE)),
+            new WithPrecondition(
+                new Not<>(new For(DEF, new HasMajorStatus())),
+                new Move(
+                    "Will-O-Wisp", Element.FIRE,
+                    new Attempt(
+                        "Will-O-Wisp",
+                        new Probability<>(0.85),
+                        new Burn(DEF),
+                        new NoEffect(),
+                        new NoEffect()
+                    )
+                ),
+                STATUS_PRECONDITION_FAILED
+            )
         ));
 
         // Toxic — badly poisons the defender; fails if already affected
-        registry.put("toxic", new WithPrecondition(
-                new Not<>(new For(DEF, new HasMajorStatus())),
-                new Move(
-                        "Toxic", Element.POISON,
-                        new Attempt(
-                                "Toxic",
-                                new Probability<>(0.90),
-                                new BadlyPoison(DEF),
-                                new NoEffect(),
-                                new NoEffect()
-                        )
-                ),
-                STATUS_PRECONDITION_FAILED
+        curated.put("toxic", new WithPrecondition(
+            new Not<>(new For(DEF, new HasMajorStatus())),
+            new Move(
+                "Toxic", Element.POISON,
+                new Attempt(
+                    "Toxic",
+                    new Probability<>(0.90),
+                    new BadlyPoison(DEF),
+                    new NoEffect(),
+                    new NoEffect()
+                )
+            ),
+            STATUS_PRECONDITION_FAILED
         ));
 
         // Spore — puts the defender to sleep; fails if already affected
-        registry.put("spore", new WithPrecondition(
-                new Not<>(new For(DEF, new HasMajorStatus())),
-                new Move(
-                        "Spore", Element.GRASS,
-                        new Attempt(
-                                "Spore",
-                                new Sleep(DEF),
-                                new NoEffect(),
-                                new NoEffect()
-                        )
-                ),
-                STATUS_PRECONDITION_FAILED
+        curated.put("spore", new WithPrecondition(
+            new Not<>(new For(DEF, new HasMajorStatus())),
+            new Move(
+                "Spore", Element.GRASS,
+                new Attempt(
+                    "Spore",
+                    new Sleep(DEF),
+                    new NoEffect(),
+                    new NoEffect()
+                )
+            ),
+            STATUS_PRECONDITION_FAILED
         ));
 
         // Ice Beam — 90 damage + 10% chance to freeze
-        registry.put("ice-beam", new Move(
-                "Ice Beam", Element.ICE,
-                new Attempt(
-                        "Ice Beam",
-                        new Sequence(
-                                new FormulaDamage(new Exactly(90), MoveCategory.SPECIAL),
-                                new ConditionalEffect(
-                                        new Probability<>(0.10),
-                                        new Freeze(DEF)
-                                )
-                        )
+        curated.put("ice-beam", new Move(
+            "Ice Beam", Element.ICE,
+            new Attempt(
+                "Ice Beam",
+                new Sequence(
+                    new FormulaDamage(new Exactly(90), MoveCategory.SPECIAL),
+                    new ConditionalEffect(
+                        new Probability<>(0.10),
+                        new Freeze(DEF)
+                    )
                 )
+            )
         ));
 
         // Sludge Bomb — 90 damage + 30% chance to poison
-        registry.put("sludge-bomb", new Move(
-                "Sludge Bomb", Element.POISON,
-                new Attempt(
-                        "Sludge Bomb",
-                        new Sequence(
-                                new FormulaDamage(new Exactly(90), MoveCategory.SPECIAL),
-                                new ConditionalEffect(
-                                        new Probability<>(0.30),
-                                        new Poison(DEF)
-                                )
-                        )
+        curated.put("sludge-bomb", new Move(
+            "Sludge Bomb", Element.POISON,
+            new Attempt(
+                "Sludge Bomb",
+                new Sequence(
+                    new FormulaDamage(new Exactly(90), MoveCategory.SPECIAL),
+                    new ConditionalEffect(
+                        new Probability<>(0.30),
+                        new Poison(DEF)
+                    )
                 )
+            )
         ));
 
         // ── Remaining video DSL moves (#23) ───────────────────────────────────
 
-        // Pain Split — averages attacker and defender current HP (floored)
         INumber painSplitAvg = new Quotient(
             new Sum(new CurrentHP(ATK), new CurrentHP(DEF)),
             new Exactly(2)
         );
-        registry.put("pain-split", new Move(
+        curated.put("pain-split", new Move(
             "Pain Split", Element.NORMAL,
             new Attempt(
                 "Pain Split",
@@ -393,8 +393,7 @@ public class MoveRegistry
             )
         ));
 
-        // Self-Destruct — 200-power physical attack; user faints
-        registry.put("self-destruct", new Move(
+        curated.put("self-destruct", new Move(
             "Self-Destruct", Element.NORMAL,
             new Attempt(
                 "Self-Destruct",
@@ -405,8 +404,7 @@ public class MoveRegistry
             )
         ));
 
-        // Counter — priority -5; inflicts 2x last damage dealt, or fails if none
-        registry.put("counter", new WithPrecondition(
+        curated.put("counter", new WithPrecondition(
             new Geq(new LastDamageDealt(), 1.0),
             new Move(
                 "Counter", Element.FIGHTING,
@@ -418,8 +416,7 @@ public class MoveRegistry
             )
         ));
 
-        // Psywave — inflicts level-scaled damage in [0.5 * level, 1.5 * level], floored at 1
-        registry.put("psywave", new Move(
+        curated.put("psywave", new Move(
             "Psywave", Element.PSYCHIC,
             new Attempt(
                 "Psywave",
@@ -433,8 +430,7 @@ public class MoveRegistry
             )
         ));
 
-        // Brine — 65 base power, doubling to 130 when defender HP <= 50% max HP
-        registry.put("brine", new Move(
+        curated.put("brine", new Move(
             "Brine", Element.WATER,
             new Attempt(
                 "Brine",
@@ -452,8 +448,7 @@ public class MoveRegistry
             )
         ));
 
-        // Endeavor — sets defender's HP to attacker's HP when attacker HP < defender HP
-        registry.put("endeavor", new WithPrecondition(
+        curated.put("endeavor", new WithPrecondition(
             new And<>(
                 new Leq(new CurrentHP(ATK), new CurrentHP(DEF)),
                 new Not<>(new Geq(new CurrentHP(ATK), new CurrentHP(DEF)))
@@ -467,8 +462,7 @@ public class MoveRegistry
             )
         ));
 
-        // Venoshock — 65 base power, doubling to 130 when defender is poisoned or badly poisoned
-        registry.put("venoshock", new Move(
+        curated.put("venoshock", new Move(
             "Venoshock", Element.POISON,
             new Attempt(
                 "Venoshock",
@@ -483,13 +477,13 @@ public class MoveRegistry
             )
         ));
 
-        registry.put("sunny-day", new Move(
+        curated.put("sunny-day", new Move(
             "Sunny Day",
             Element.FIRE,
             new Attempt("Sunny Day", new SetWeather(Weather.SUN))
         ));
 
-        registry.put("solar-beam", new Move(
+        curated.put("solar-beam", new Move(
             "Solar Beam",
             Element.GRASS,
             new Attempt(
@@ -505,8 +499,7 @@ public class MoveRegistry
             )
         ));
 
-        // Struggle — the exhausted-moveset fallback; 50 power, 1/4 max HP recoil
-        registry.put("struggle", new Move(
+        curated.put("struggle", new Move(
             "Struggle",
             Element.NORMAL,
             new Attempt(
@@ -518,8 +511,7 @@ public class MoveRegistry
             )
         ));
 
-        // Roar — priority -6; forces defender to switch, fails if defender has no healthy bench
-        registry.put("roar", new WithPrecondition(
+        curated.put("roar", new WithPrecondition(
             new HasBenchPokemon(DEF),
             new Move(
                 "Roar",
@@ -528,12 +520,75 @@ public class MoveRegistry
                 -6
             )
         ));
+
+        // ── Remaining weather setters (ADR-0003) ──────────────────────────────
+
+        curated.put("rain-dance", new Move(
+            "Rain Dance",
+            Element.WATER,
+            new Attempt("Rain Dance", new SetWeather(Weather.RAIN))
+        ));
+
+        curated.put("sandstorm", new Move(
+            "Sandstorm",
+            Element.ROCK,
+            new Attempt("Sandstorm", new SetWeather(Weather.SANDSTORM))
+        ));
+
+        curated.put("hail", new Move(
+            "Hail",
+            Element.ICE,
+            new Attempt("Hail", new SetWeather(Weather.HAIL))
+        ));
+
+        curated.put("snowscape", new Move(
+            "Snowscape",
+            Element.ICE,
+            new Attempt("Snowscape", new SetWeather(Weather.HAIL))
+        ));
+
+        return Collections.unmodifiableMap(curated);
     }
 
-    /** Returns an unmodifiable snapshot of all registered move keys. */
+    /** Returns an unmodifiable view of the curated override table. */
+    public static Map<String, IMove> curatedOverrides()
+    {
+        return CURATED_OVERRIDES;
+    }
+
+    /** Returns an unmodifiable set of all curated override slugs. */
+    public static Set<String> curatedKeys()
+    {
+        return CURATED_OVERRIDES.keySet();
+    }
+
+    /** Compiles all entries from a normalized {@code moves.json} catalog into an unmodifiable slug-keyed map. */
+    public static Map<String, CompiledMove> loadCatalog(List<MoveEntry> entries)
+    {
+        Objects.requireNonNull(entries, "entries must not be null");
+        Map<String, CompiledMove> loaded = new LinkedHashMap<>();
+        for (MoveEntry entry : entries)
+        {
+            Objects.requireNonNull(entry, "move entry must not be null");
+            CompiledMove compiled = resolveOrCompile(entry);
+            if (loaded.put(entry.slug(), compiled) != null)
+            {
+                throw new IllegalArgumentException("Duplicate move slug: " + entry.slug());
+            }
+        }
+        return Collections.unmodifiableMap(loaded);
+    }
+
+    /** Parses a {@code moves.json} reader and compiles every entry into a {@link CompiledMove}. */
+    public static Map<String, CompiledMove> loadCatalog(Reader movesReader)
+    {
+        return loadCatalog(Catalog.loadMoves(movesReader));
+    }
+
+    /** Returns an unmodifiable snapshot of all cataloged move slugs loaded from {@code moves.json}. */
     public static Set<String> keys()
     {
-        return Set.copyOf(registry.keySet());
+        return Set.copyOf(REGISTRY.keySet());
     }
 
     /**
@@ -543,12 +598,80 @@ public class MoveRegistry
      */
     public static IMove get(String key)
     {
-        IMove move = registry.get(key);
-        if (move == null)
-        {
-            throw new IllegalArgumentException("Unknown move: " + key);
-        }
-        return move;
+        return getCompiled(key).move();
     }
 
+    /**
+     * Returns the {@link CompiledMove} metadata and {@link IMove} graph registered under {@code key}.
+     *
+     * @throws IllegalArgumentException if {@code key} is not registered
+     */
+    public static CompiledMove getCompiled(String key)
+    {
+        if (key != null)
+        {
+            CompiledMove registered = REGISTRY.get(key);
+            if (registered != null)
+            {
+                return registered;
+            }
+            IMove curatedOnly = CURATED_OVERRIDES.get(key);
+            if (curatedOnly != null)
+            {
+                return new CompiledMove(
+                    key,
+                    extractMoveName(curatedOnly, key),
+                    curatedOnly,
+                    defaultCuratedPp(key),
+                    CompilationStatus.CURATED
+                );
+            }
+        }
+        throw new IllegalArgumentException("Unknown move: " + key);
+    }
+
+    private static CompiledMove resolveOrCompile(MoveEntry entry)
+    {
+        CompiledMove fresh = COMPILER.compile(entry);
+        if (REGISTRY != null)
+        {
+            CompiledMove cached = REGISTRY.get(entry.slug());
+            if (cached != null
+                && cached.displayName().equals(fresh.displayName())
+                && cached.pp() == fresh.pp()
+                && cached.status() == fresh.status()
+                && cached.status() == CompilationStatus.CURATED)
+            {
+                return cached;
+            }
+        }
+        return fresh;
+    }
+
+    private static String extractMoveName(IMove move, String fallback)
+    {
+        if (move instanceof Move leaf)
+        {
+            return leaf.getName();
+        }
+        if (move instanceof WithPrecondition pre)
+        {
+            return extractMoveName(pre.getWrapped(), fallback);
+        }
+        if (move instanceof WithApplicability app)
+        {
+            return extractMoveName(app.getWrapped(), fallback);
+        }
+        return fallback;
+    }
+
+    private static int defaultCuratedPp(String slug)
+    {
+        return switch (slug)
+        {
+            case "rain-dance", "hail" -> 5;
+            case "sandstorm", "snowscape" -> 10;
+            default -> 5;
+        };
+    }
 }
