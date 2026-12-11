@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "description": "Sync-time starter showcase overrides applied only by --sync-pokeapi (ADR-0002 §7).",
+  "overrides": {
+    "pikachu": {
+      "abilitySlug": "static",
+      "moves": [
+        "thunder-wave",
+        "thunderbolt",
+        "thunder",
+        "quick-attack"
+      ]
+    },
+    "charmander": {
+      "abilitySlug": "blaze",
+      "moves": [
+        "ember",
+        "scratch",
+        "flamethrower",
+        "swords-dance"
+      ]
+    },
+    "squirtle": {
+      "abilitySlug": "torrent",
+      "moves": [
+        "water-gun",
+        "tackle",
+        "surf",
+        "recover"
+      ]
+    },
+    "bulbasaur": {
+      "abilitySlug": "overgrow",
+      "moves": [
+        "vine-whip",
+        "mega-drain",
+        "body-slam",
+        "swords-dance"
+      ]
+    },
+    "onix": {
+      "abilitySlug": "sturdy",
+      "moves": [
+        "rock-throw",
+        "roar",
+        "counter",
+        "guillotine"
+      ]
+    },
+    "machop": {
+      "abilitySlug": "guts",
+      "moves": [
+        "karate-chop",
+        "triple-kick",
+        "jump-kick",
+        "cross-chop"
+      ]
+    },
+    "pidgeot": {
+      "abilitySlug": "intimidate",
+      "moves": [
+        "endeavor",
+        "body-slam",
+        "quick-attack",
+        "fury-attack"
+      ]
+    },
+    "gengar": {
+      "abilitySlug": "cursed-body",
+      "moves": [
+        "body-slam",
+        "mega-drain",
+        "pain-split",
+        "thunder-wave"
+      ]
+    },
+    "haunter": {
+      "abilitySlug": "levitate",
+      "moves": [
+        "will-o-wisp",
+        "sludge-bomb",
+        "mega-drain",
+        "guillotine"
+      ]
+    },
+    "ninetales": {
+      "abilitySlug": "flash-fire",
+      "moves": [
+        "sunny-day",
+        "solar-beam",
+        "flamethrower",
+        "will-o-wisp"
+      ]
+    },
+    "weezing": {
+      "abilitySlug": "levitate",
+      "moves": [
+        "toxic",
+        "sludge-bomb",
+        "body-slam",
+        "self-destruct"
+      ]
+    },
+    "parasect": {
+      "abilitySlug": "effect-spore",
+      "moves": [
+        "spore",
+        "mega-drain",
+        "scratch",
+        "swords-dance"
+      ]
+    },
+    "lapras": {
+      "abilitySlug": "drizzle",
+      "moves": [
+        "ice-beam",
+        "surf",
+        "water-gun",
+        "body-slam"
+      ]
+    },
+    "dewgong": {
+      "abilitySlug": "thick-fat",
+      "moves": [
+        "ice-beam",
+        "brine",
+        "surf",
+        "recover"
+      ]
+    },
+    "muk": {
+      "abilitySlug": "stench",
+      "moves": [
+        "toxic",
+        "sludge-bomb",
+        "body-slam",
+        "venoshock"
+      ]
+    },
+    "alakazam": {
+      "abilitySlug": "synchronize",
+      "moves": [
+        "psywave",
+        "recover",
+        "quick-attack",
+        "guillotine"
+      ]
+    }
+  }
+}
