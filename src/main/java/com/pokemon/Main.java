@@ -2,7 +2,10 @@ package com.pokemon;
 
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Party;
+import com.pokemon.data.PokeApiDiskCache;
+import com.pokemon.data.PokeApiSyncService;
 import com.pokemon.data.PokemonLoader;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -14,16 +17,29 @@ import java.util.stream.Collectors;
  * lets the player choose 1v1 or 2v2, pick their team, assigns a random
  * opponent team, then starts the battle engine.
  *
- * Supports optional CLI flag: {@code --seed <long>} for reproducible runs.
+ * Supports optional CLI flags:
+ *   --seed <long>          for deterministic battle runs
+ *   --sync-pokeapi         fetches & normalizes PokéAPI v2 resources into JSON snapshots
  */
 public class Main
 {
+    record CliOptions(
+        Long seed,
+        boolean syncPokeApi,
+        Path cacheDir,
+        Path outputDir,
+        Integer maxSpecies,
+        boolean noOverrides
+    )
+    {
+    }
+
     public static void main(String[] args)
     {
-        Long seed;
+        CliOptions options;
         try
         {
-            seed = parseSeed(args);
+            options = parseArgs(args);
         }
         catch (IllegalArgumentException e)
         {
@@ -31,7 +47,13 @@ public class Main
             return;
         }
 
-        Random random = (seed != null) ? new Random(seed) : new Random();
+        if (options.syncPokeApi())
+        {
+            runSync(options);
+            return;
+        }
+
+        Random random = (options.seed() != null) ? new Random(options.seed()) : new Random();
 
         Scanner scanner = new Scanner(System.in);
         List<Battler> roster = PokemonLoader.loadAll();
@@ -57,13 +79,52 @@ public class Main
         scanner.close();
     }
 
+    private static void runSync(CliOptions options)
+    {
+        System.out.println("Syncing PokéAPI v2 catalog (cache: " + options.cacheDir()
+            + ", output: " + options.outputDir() + ")...");
+        try
+        {
+            PokeApiSyncService.SyncReport report = new PokeApiSyncService().sync(
+                options.cacheDir(),
+                options.outputDir(),
+                options.maxSpecies(),
+                !options.noOverrides()
+            );
+            System.out.printf(
+                "Synced %d species, %d moves (%d playable), and %d abilities into %s%n",
+                report.speciesCount(),
+                report.moveCount(),
+                report.playableMoveCount(),
+                report.abilityCount(),
+                report.outputDir()
+            );
+        }
+        catch (Exception e)
+        {
+            System.err.println("PokéAPI sync failed: " + e.getMessage());
+        }
+    }
+
     static Long parseSeed(String[] args)
+    {
+        return parseArgs(args).seed();
+    }
+
+    static CliOptions parseArgs(String[] args)
     {
         if (args == null || args.length == 0)
         {
-            return null;
+            return new CliOptions(null, false, PokeApiDiskCache.DEFAULT_CACHE_DIR, PokeApiSyncService.DEFAULT_OUTPUT_DIR, null, false);
         }
+
         Long seed = null;
+        boolean syncPokeApi = false;
+        Path cacheDir = PokeApiDiskCache.DEFAULT_CACHE_DIR;
+        Path outputDir = PokeApiSyncService.DEFAULT_OUTPUT_DIR;
+        Integer maxSpecies = null;
+        boolean noOverrides = false;
+
         for (int i = 0; i < args.length; i++)
         {
             String arg = args[i];
@@ -71,25 +132,78 @@ public class Main
             {
                 if (i + 1 >= args.length)
                 {
-                    throw new IllegalArgumentException(
-                            "Missing value for --seed. Usage: java -jar PokemonOOP-1.0-SNAPSHOT.jar [--seed <long>]");
+                    throw new IllegalArgumentException(usageMessage("Missing value for --seed."));
                 }
-                seed = parseLongSeed(args[++i]);
+                seed = parseLong(args[++i], "--seed");
             }
             else if (arg.startsWith("--seed="))
             {
-                seed = parseLongSeed(arg.substring("--seed=".length()));
+                seed = parseLong(arg.substring("--seed=".length()), "--seed");
+            }
+            else if ("--sync-pokeapi".equals(arg))
+            {
+                syncPokeApi = true;
+            }
+            else if ("--cache-dir".equals(arg))
+            {
+                if (i + 1 >= args.length)
+                {
+                    throw new IllegalArgumentException(usageMessage("Missing value for --cache-dir."));
+                }
+                cacheDir = Path.of(args[++i]);
+            }
+            else if (arg.startsWith("--cache-dir="))
+            {
+                cacheDir = Path.of(arg.substring("--cache-dir=".length()));
+            }
+            else if ("--output-dir".equals(arg))
+            {
+                if (i + 1 >= args.length)
+                {
+                    throw new IllegalArgumentException(usageMessage("Missing value for --output-dir."));
+                }
+                outputDir = Path.of(args[++i]);
+            }
+            else if (arg.startsWith("--output-dir="))
+            {
+                outputDir = Path.of(arg.substring("--output-dir=".length()));
+            }
+            else if ("--max-species".equals(arg))
+            {
+                if (i + 1 >= args.length)
+                {
+                    throw new IllegalArgumentException(usageMessage("Missing value for --max-species."));
+                }
+                maxSpecies = parsePositiveInt(args[++i], "--max-species");
+            }
+            else if (arg.startsWith("--max-species="))
+            {
+                maxSpecies = parsePositiveInt(arg.substring("--max-species=".length()), "--max-species");
+            }
+            else if ("--no-overrides".equals(arg))
+            {
+                noOverrides = true;
             }
             else
             {
-                throw new IllegalArgumentException(
-                        "Unknown argument: " + arg + ". Usage: java -jar PokemonOOP-1.0-SNAPSHOT.jar [--seed <long>]");
+                throw new IllegalArgumentException(usageMessage("Unknown argument: " + arg + "."));
             }
         }
-        return seed;
+
+        if (syncPokeApi && seed != null)
+        {
+            throw new IllegalArgumentException(usageMessage("--seed cannot be combined with --sync-pokeapi."));
+        }
+
+        return new CliOptions(seed, syncPokeApi, cacheDir, outputDir, maxSpecies, noOverrides);
     }
 
-    private static long parseLongSeed(String raw)
+    private static String usageMessage(String prefix)
+    {
+        return prefix + " Usage: java -jar PokemonOOP-1.0-SNAPSHOT.jar [--seed <long> | --sync-pokeapi [--cache-dir <dir>] [--output-dir <dir>] [--max-species <n>] [--no-overrides]]";
+    }
+
+    private static long parseLong(String raw, String flag)
     {
         try
         {
@@ -97,7 +211,24 @@ public class Main
         }
         catch (NumberFormatException e)
         {
-            throw new IllegalArgumentException("Invalid --seed value '" + raw + "': expected a 64-bit integer.");
+            throw new IllegalArgumentException("Invalid " + flag + " value '" + raw + "': expected a 64-bit integer.");
+        }
+    }
+
+    private static int parsePositiveInt(String raw, String flag)
+    {
+        try
+        {
+            int parsed = Integer.parseInt(raw);
+            if (parsed <= 0)
+            {
+                throw new IllegalArgumentException("Invalid " + flag + " value '" + raw + "': expected a positive integer.");
+            }
+            return parsed;
+        }
+        catch (NumberFormatException e)
+        {
+            throw new IllegalArgumentException("Invalid " + flag + " value '" + raw + "': expected a positive integer.");
         }
     }
 
