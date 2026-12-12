@@ -2,20 +2,24 @@ package com.pokemon;
 
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Party;
+import com.pokemon.data.Catalog;
 import com.pokemon.data.PokeApiDiskCache;
 import com.pokemon.data.PokeApiSyncService;
+import com.pokemon.data.PokemonEntry;
 import com.pokemon.data.PokemonLoader;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Entry point. Loads the Pokémon roster from the JSON catalog (data/pokemon.json),
- * lets the player choose 1v1 or 2v2, pick their team, assigns a random
- * opponent team, then starts the battle engine.
+ * Entry point. Loads the normalized JSON {@link Catalog} ({@code data/*.json}),
+ * lets the player choose 1v1 or 2v2 via {@link RosterSelector}, assigns a
+ * seeded opponent team, and runs {@link BattleEngine}.
  *
  * Supports optional CLI flags:
  *   --seed <long>          for deterministic battle runs
@@ -53,30 +57,105 @@ public class Main
             return;
         }
 
-        Random random = (options.seed() != null) ? new Random(options.seed()) : new Random();
-
-        Scanner scanner = new Scanner(System.in);
-        List<Battler> roster = PokemonLoader.loadAll();
-        if (roster.isEmpty())
+        Catalog catalog = Catalog.loadFromClasspath();
+        if (catalog.getPokemon().size() < 2)
         {
-            System.out.println("No Pokémon found! Check data/pokemon.json in resources.");
+            System.err.println("Not enough Pokémon loaded in catalog!");
             return;
         }
 
-        printBanner();
-        int partySize = promptPartySize(scanner);
-        List<Battler> playerTeam = pickPlayerTeam(scanner, roster, partySize);
-        List<Battler> cpuTeam    = pickCpuTeam(roster, playerTeam, partySize, random);
+        Random random = (options.seed() != null) ? new Random(options.seed()) : new Random();
+        Scanner scanner = new Scanner(System.in);
+        RosterSelector selector = new RosterSelector(catalog, System.out);
 
-        String cpuNames = cpuTeam.stream().map(Battler::getName).collect(Collectors.joining(" & "));
-        System.out.println("\n  The CPU chose: " + cpuNames + "!");
-        for (Battler battler : cpuTeam)
+        printBanner(catalog, options.seed());
+        int teamSize = chooseBattleMode(scanner, catalog.getPokemon().size());
+        List<PokemonEntry> playerEntries = selector.pickPlayerTeam(scanner, random, teamSize);
+
+        Set<String> playerSlugs = playerEntries.stream()
+            .map(PokemonEntry::formSlug)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+        List<PokemonEntry> cpuEntries = selector.pickCpuTeam(random, teamSize, playerSlugs);
+
+        List<Battler> playerBattlers = toBattlers(playerEntries, catalog);
+        List<Battler> cpuBattlers = toBattlers(cpuEntries, catalog);
+
+        if (teamSize == 1)
         {
-            System.out.println("  " + battler);
+            System.out.println("\nYou chose: " + playerBattlers.get(0).getName() + "!");
+            System.out.println("Opponent chose: " + cpuBattlers.get(0).getName() + "!");
+        }
+        else
+        {
+            System.out.println("\nYour team: " + formatTeam(playerBattlers));
+            System.out.println("Opponent's team: " + formatTeam(cpuBattlers));
         }
 
-        new BattleEngine(new Party(playerTeam), new Party(cpuTeam), scanner, random).run();
+        new BattleEngine(new Party(playerBattlers), new Party(cpuBattlers), scanner, random).run();
         scanner.close();
+    }
+
+    private static List<Battler> toBattlers(List<PokemonEntry> entries, Catalog catalog)
+    {
+        List<Battler> battlers = new ArrayList<>(entries.size());
+        for (PokemonEntry entry : entries)
+        {
+            battlers.add(PokemonLoader.toBattler(entry, catalog));
+        }
+        return battlers;
+    }
+
+    private static int chooseBattleMode(Scanner scanner, int rosterSize)
+    {
+        if (rosterSize < 4)
+        {
+            return 1;
+        }
+        System.out.println("\nSelect battle mode:");
+        System.out.println("  [1] 1v1 Single Battle");
+        System.out.println("  [2] 2v2 Party Battle");
+        while (true)
+        {
+            if (!scanner.hasNextLine())
+            {
+                throw new IllegalStateException("No battle mode input available");
+            }
+            System.out.print("Mode [1-2]: ");
+            try
+            {
+                int mode = Integer.parseInt(scanner.nextLine().trim());
+                if (mode == 1 || mode == 2)
+                {
+                    return mode;
+                }
+            }
+            catch (NumberFormatException ignored)
+            {
+                // Re-prompt.
+            }
+            System.out.println("Invalid choice. Enter 1 or 2.");
+        }
+    }
+
+    private static String formatTeam(List<Battler> team)
+    {
+        return team.stream().map(Battler::getName).collect(Collectors.joining(", "));
+    }
+
+    private static void printBanner(Catalog catalog, Long seed)
+    {
+        System.out.println();
+        System.out.println("  ╔════════════════════════════════════════════════════╗");
+        System.out.println("  ║          REBUILDING POKÉMON WITH OOP               ║");
+        System.out.println("  ║        Faithful to the video's DSL architecture    ║");
+        System.out.println("  ╚════════════════════════════════════════════════════╝");
+        if (seed != null)
+        {
+            System.out.println("  Seed: " + seed);
+        }
+        System.out.println("  Loaded " + catalog.getPokemon().size() + " Pokémon, "
+            + catalog.getMoves().size() + " moves, "
+            + catalog.getAbilities().size() + " abilities.");
     }
 
     private static void runSync(CliOptions options)
@@ -230,105 +309,5 @@ public class Main
         {
             throw new IllegalArgumentException("Invalid " + flag + " value '" + raw + "': expected a positive integer.");
         }
-    }
-
-    // ── Party size selection ──
-    private static int promptPartySize(Scanner scanner)
-    {
-        System.out.println("\n  Choose battle mode:");
-        System.out.println("    [1] 1v1");
-        System.out.println("    [2] 2v2");
-        System.out.print("\n  > ");
-
-        while (true)
-        {
-            if (!scanner.hasNextLine())
-            {
-                throw new IllegalStateException("No battle mode input available");
-            }
-            try
-            {
-                int choice = Integer.parseInt(scanner.nextLine().trim());
-                if (choice == 1 || choice == 2)
-                {
-                    return choice;
-                }
-            }
-            catch (NumberFormatException ignored)
-            {
-                // Nothing
-            }
-            System.out.print("  Enter 1 or 2: ");
-        }
-    }
-
-    // ── Player selection ──
-    private static List<Battler> pickPlayerTeam(Scanner scanner, List<Battler> roster, int partySize)
-    {
-        List<Battler> team = new ArrayList<>();
-        for (int slot = 1; slot <= partySize; slot++)
-        {
-            List<Battler> candidates = roster.stream()
-                    .filter(b -> !team.contains(b))
-                    .collect(Collectors.toList());
-            String header = partySize == 1
-                    ? "Choose your Pokémon:"
-                    : "Choose Pokémon " + slot + " of " + partySize + ":";
-            team.add(pickPokemon(scanner, candidates, header));
-        }
-        return team;
-    }
-
-    private static Battler pickPokemon(Scanner scanner, List<Battler> candidates, String header)
-    {
-        System.out.println("\n  " + header);
-        for (int i = 0; i < candidates.size(); i++)
-        {
-            System.out.printf("    [%d] %s%n", i + 1, candidates.get(i));
-        }
-        System.out.print("\n  > ");
-        while (true)
-        {
-            try
-            {
-                int choice = Integer.parseInt(scanner.nextLine().trim());
-                if (choice >= 1 && choice <= candidates.size())
-                {
-                    Battler pick = candidates.get(choice - 1);
-                    System.out.println("\n  You chose: " + pick.getName() + "!");
-                    return pick;
-                }
-            }
-            catch (NumberFormatException ignored)
-            {
-            }
-            System.out.print("  Enter 1-" + candidates.size() + ": ");
-        }
-    }
-
-    // ── CPU selection (random, distinct from the player's team) ──
-    private static List<Battler> pickCpuTeam(List<Battler> roster, List<Battler> playerTeam,
-                                             int partySize, Random random)
-    {
-        List<Battler> candidates = roster.stream()
-                .filter(b -> !playerTeam.contains(b))
-                .collect(Collectors.toList());
-
-        List<Battler> team = new ArrayList<>();
-        for (int i = 0; i < partySize; i++)
-        {
-            team.add(candidates.remove(random.nextInt(candidates.size())));
-        }
-        return team;
-    }
-
-    // ── Banner ──
-    private static void printBanner()
-    {
-        System.out.println();
-        System.out.println("  ╔════════════════════════════════════════════════════╗");
-        System.out.println("  ║          REBUILDING POKÉMON WITH OOP               ║");
-        System.out.println("  ║        Faithful to the video's DSL architecture    ║");
-        System.out.println("  ╚════════════════════════════════════════════════════╝");
     }
 }
