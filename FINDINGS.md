@@ -72,9 +72,10 @@ Nota su Body Slam: il transcript a un certo punto dice "80%" per la paralisi, ma
 
 ### Funziona (verificato)
 
-- Caricamento di **16 Pokémon** da `src/main/resources/data/pokemon.json`, **38 mosse** da `moves.json` / `MoveRegistry` e **15 abilità** da `abilities.json` (slug kebab-case): tutte le **37 mosse non-`struggle`** sono assegnate ad almeno una specie nel catalogo (`PokemonLoaderTest`, `CatalogTest`).
-- Caricamento completo di `abilities.json` in `AbilityRegistry`: tutte le **15 abilità** catalogate sono risolvibili via `AbilityRegistry.get(...)` (**3 Active Ability** con hook dichiarativi `sturdy`/`intimidate`/`drizzle` + **12 Passive Catalog Ability** con `NoEffect.INSTANCE`, `Ability.NEVER` e `shortEffect` autentico; `AbilityTest`, `AbilityRegistryTest`, `CatalogTest`).
-- Suite JUnit 5 attiva: **21 classi di test, 148 test verdi** (`mvn test`).
+- Caricamento di **1.025 Pokémon Form** da `src/main/resources/data/pokemon.json`, **920 mosse** (325 giocabili tra cui le 42 override curate e mosse compilate) da `moves.json` / `MoveRegistry` e **315 abilità** da `abilities.json` (slug kebab-case): tutte le **37 mosse Fase 4 non-`struggle`** restano assegnate ad almeno una specie nel catalogo (`PokemonLoaderTest`, `FullCatalogIntegrityTest`, `CatalogTest`).
+- Caricamento completo di `abilities.json` in `AbilityRegistry`: tutte le **315 abilità** catalogate sono risolvibili via `AbilityRegistry.get(...)` (**3 Active Ability** con hook dichiarativi `sturdy`/`intimidate`/`drizzle` + **312 Passive Catalog Ability** con `NoEffect.INSTANCE`, `Ability.NEVER` e `shortEffect` autentico; `AbilityTest`, `AbilityRegistryTest`, `CatalogTest`).
+- Selezione CLI scalabile su 1.000+ specie tramite `RosterSelector` (`Main`): quick-list dei 16 starter `[1-16]`, lookup `#<dex>`, ricerca esatta/sottostringa con disambiguazione, paginazione `page <n>` (20 voci per pagina) e scelta `random` deterministica in battaglie 1v1 e 2v2 (`RosterSelectorTest`).
+- Suite JUnit 5 attiva: **23 classi di test, 158 test verdi** (`mvn test`).
 - PP per slot su `Battler` (max/current), display `(corrente/max)` nel menu, spesa di 1 PP per mossa eseguita, rifiuto delle mosse a 0 PP e `Struggle` automatico (50 potenza fisica, recoil 1/4 degli HP max) quando tutte le slot sono esaurite (`PowerPointsTest`).
 - Modalità 1v1 e 2v2, scelta di 1–2 Pokémon per lato, switch volontario risolto prima delle mosse, `ForceSwitch` / `Roar`, sostituzione forzata al faint (prompt per il giocatore, automatica per la CPU) e vittoria solo a party esaurita (`PartySwitchTest`).
 - `Weather` persistente multi-round (`Weather`, `HasWeather`, `SetWeather`, `SunnyDay`, `SolarBeam`, `Drizzle`; `WeatherTest`, `AbilityTest`).
@@ -145,6 +146,7 @@ Note architetturali per eventuali estensioni future:
 - **`#46`:** Implementato il compilatore ibrido load-time (`CompilationStatus`, `CompiledMove`, `MoveCompiler`) e collegato in `MoveRegistry` (`getCompiled`, `curatedKeys`, `curatedOverrides`, `loadCatalog`), `Catalog` (`loadMovesFromClasspath`, `loadMoves`) e `PokemonLoader` con copertura JUnit 5 in `MoveCompilerTest` e `MoveRegistryTest` (19 classi JUnit 5, 144 test verdi).
 
 - **`#47`:** Implementati `PokeApiTransport` (seam iniettabile per test 100% offline), `PokeApiDiskCache` (cache su disco `.pokeapi-cache/` in `.gitignore`), `PokeApiClient` (`java.net.http.HttpClient` Java 27 + Gson, zero nuove dipendenze runtime), `PokeApiNormalizer`, `PokeApiSyncService` e il workflow CLI `Main --sync-pokeapi` (con `curated-overrides.json` sync-time), verificati da `PokeApiClientTest` e `PokeApiSyncTest` (21 classi JUnit 5, 148 test verdi).
+- **`#48`:** Generato e integrato lo snapshot JSON normalizzato completo in `src/main/resources/data/{pokemon,moves,abilities}.json` (**1.025 Pokémon Form**, **920 mosse** / 325 giocabili, **315 abilità**), aggiunti `FullCatalogIntegrityTest` e `PokemonLoader.toBattler(PokemonEntry, Catalog)`, e implementato `RosterSelector` in `Main` (quick-pick 16 starter, `#<dex>`, ricerca per nome/slug con disambiguazione, paginazione a 20 voci e `random` deterministico per 1v1/2v2 `--seed`, coperto da `RosterSelectorTest`; 23 classi JUnit 5, 158 test verdi).
 
 #### Fase 5 — Contratto Hybrid DSL Move Compiler (#43, ADR-0003)
 - Contratto chiuso in `docs/adr/0003-hybrid-dsl-move-compiler.md` e `GLOSSARY.md`.

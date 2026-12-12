@@ -19,7 +19,7 @@ changing the model, and the two transcript files when a behaviour needs its sour
 
 ```bash
 mvn -q compile                                            # fast check
-mvn test                                                  # run JUnit 5 test suite (18 classes, 135 tests)
+mvn test                                                  # run JUnit 5 test suite (23 classes, 158 tests)
 mvn -q clean package                                      # build the executable JAR
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar              # play (Java 27+)
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42    # deterministic battle
@@ -75,7 +75,7 @@ Before adding a class, check whether an existing composite already expresses the
 
 ## Verification
 
-1. `mvn test` (18 JUnit 5 test classes, 135 tests) and `mvn -q clean package` must pass with 0 failures and 0 errors.
+1. `mvn test` (23 JUnit 5 test classes, 158 tests) and `mvn -q clean package` must pass with 0 failures and 0 errors.
 2. Run the JAR (optionally with `--seed <long>`). Drive a full battle: select battle mode (`[1]` 1v1 or `[2]` 2v2), pick 1 or 2 Pokémon, choose moves `(current/max)` PP or `[n] Switch Pokémon` (and replacement on faint in 2v2), and verify menu names, ability entry effects, and failure messages.
 3. If a change touches damage, status, abilities, switching, PP, or turn order, play until a party faints.
 4. Report anything you could not verify. Do not claim a behaviour works because the code looks right.
