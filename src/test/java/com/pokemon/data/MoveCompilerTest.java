@@ -65,10 +65,13 @@ class MoveCompilerTest
     void curatedMovesTakePrecedenceAndPreserveAuthenticPp()
     {
         Catalog catalog = Catalog.loadFromClasspath();
-        assertEquals(38, catalog.getMoves().size());
+        assertTrue(catalog.getMoves().size() >= 800,
+            "Bundled moves.json should contain the full main-series move catalog, got " + catalog.getMoves().size());
 
-        for (MoveEntry moveEntry : catalog.getMoves())
+        for (String curatedKey : MoveRegistry.curatedKeys())
         {
+            MoveEntry moveEntry = catalog.findMove(curatedKey).orElseThrow(
+                () -> new AssertionError("Curated move missing from moves.json: " + curatedKey));
             CompiledMove compiled = MoveRegistry.getCompiled(moveEntry.slug());
             assertEquals(CompilationStatus.CURATED, compiled.status(), moveEntry.slug());
             assertEquals(moveEntry.slug(), compiled.slug());

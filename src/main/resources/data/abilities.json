@@ -1,97 +1,1897 @@
 {
   "schemaVersion": 1,
   "source": "pokeapi-v2",
-  "syncedAt": "2026-12-08T00:00:00Z",
+  "syncedAt": "2026-12-12T14:58:29Z",
   "abilities": [
     {
       "id": 1,
       "slug": "stench",
       "displayName": "Stench",
-      "shortEffect": "May cause a target to flinch when hit by a damaging move."
+      "shortEffect": "Has a 10% chance of making target Pokémon flinch with each hit."
     },
     {
       "id": 2,
       "slug": "drizzle",
       "displayName": "Drizzle",
-      "shortEffect": "Summons rain when entering battle."
+      "shortEffect": "Summons rain that lasts indefinitely upon entering battle."
+    },
+    {
+      "id": 3,
+      "slug": "speed-boost",
+      "displayName": "Speed Boost",
+      "shortEffect": "Raises Speed one stage after each turn."
+    },
+    {
+      "id": 4,
+      "slug": "battle-armor",
+      "displayName": "Battle Armor",
+      "shortEffect": "Protects against critical hits."
     },
     {
       "id": 5,
       "slug": "sturdy",
       "displayName": "Sturdy",
-      "shortEffect": "Prevents OHKO moves and survives a lethal hit from full HP with 1 HP."
+      "shortEffect": "Prevents being KOed from full HP, leaving 1 HP instead. Protects against the one-hit KO moves regardless of HP."
+    },
+    {
+      "id": 6,
+      "slug": "damp",
+      "displayName": "Damp",
+      "shortEffect": "Prevents Self-Destruct, Explosion, and Aftermath from working while the Pokémon is in battle."
+    },
+    {
+      "id": 7,
+      "slug": "limber",
+      "displayName": "Limber",
+      "shortEffect": "Prevents paralysis."
+    },
+    {
+      "id": 8,
+      "slug": "sand-veil",
+      "displayName": "Sand Veil",
+      "shortEffect": "Increases evasion to 1.25× during a sandstorm. Protects against sandstorm damage."
     },
     {
       "id": 9,
       "slug": "static",
       "displayName": "Static",
-      "shortEffect": "May paralyze an attacker that makes direct contact."
+      "shortEffect": "Has a 30% chance of paralyzing attacking Pokémon on contact."
+    },
+    {
+      "id": 10,
+      "slug": "volt-absorb",
+      "displayName": "Volt Absorb",
+      "shortEffect": "Absorbs Electric moves, healing for 1/4 max HP."
+    },
+    {
+      "id": 11,
+      "slug": "water-absorb",
+      "displayName": "Water Absorb",
+      "shortEffect": "Absorbs Water moves, healing for 1/4 max HP."
+    },
+    {
+      "id": 12,
+      "slug": "oblivious",
+      "displayName": "Oblivious",
+      "shortEffect": "Prevents infatuation and protects against Captivate."
+    },
+    {
+      "id": 13,
+      "slug": "cloud-nine",
+      "displayName": "Cloud Nine",
+      "shortEffect": "Negates all effects of weather, but does not prevent the weather itself."
+    },
+    {
+      "id": 14,
+      "slug": "compound-eyes",
+      "displayName": "Compound Eyes",
+      "shortEffect": "Increases moves' accuracy to 1.3×."
+    },
+    {
+      "id": 15,
+      "slug": "insomnia",
+      "displayName": "Insomnia",
+      "shortEffect": "Prevents sleep."
+    },
+    {
+      "id": 16,
+      "slug": "color-change",
+      "displayName": "Color Change",
+      "shortEffect": "Changes type to match when hit by a damaging move."
+    },
+    {
+      "id": 17,
+      "slug": "immunity",
+      "displayName": "Immunity",
+      "shortEffect": "Prevents poison."
     },
     {
       "id": 18,
       "slug": "flash-fire",
       "displayName": "Flash Fire",
-      "shortEffect": "Grants immunity to Fire-type moves and boosts own Fire moves when hit."
+      "shortEffect": "Protects against Fire moves. Once one has been blocked, the Pokémon's own Fire moves inflict 1.5× damage until it leaves battle."
+    },
+    {
+      "id": 19,
+      "slug": "shield-dust",
+      "displayName": "Shield Dust",
+      "shortEffect": "Protects against incoming moves' extra effects."
+    },
+    {
+      "id": 20,
+      "slug": "own-tempo",
+      "displayName": "Own Tempo",
+      "shortEffect": "Prevents confusion."
+    },
+    {
+      "id": 21,
+      "slug": "suction-cups",
+      "displayName": "Suction Cups",
+      "shortEffect": "Prevents being forced out of battle by other Pokémon's moves."
     },
     {
       "id": 22,
       "slug": "intimidate",
       "displayName": "Intimidate",
-      "shortEffect": "Lowers the opposing Pokémon's Attack upon entering battle."
+      "shortEffect": "Lowers opponents' Attack one stage upon entering battle."
+    },
+    {
+      "id": 23,
+      "slug": "shadow-tag",
+      "displayName": "Shadow Tag",
+      "shortEffect": "Prevents opponents from fleeing or switching out."
+    },
+    {
+      "id": 24,
+      "slug": "rough-skin",
+      "displayName": "Rough Skin",
+      "shortEffect": "Damages attacking Pokémon for 1/8 their max HP on contact."
+    },
+    {
+      "id": 25,
+      "slug": "wonder-guard",
+      "displayName": "Wonder Guard",
+      "shortEffect": "Protects against damaging moves that are not super effective."
     },
     {
       "id": 26,
       "slug": "levitate",
       "displayName": "Levitate",
-      "shortEffect": "Grants full immunity to Ground-type moves."
+      "shortEffect": "Evades Ground moves."
     },
     {
       "id": 27,
       "slug": "effect-spore",
       "displayName": "Effect Spore",
-      "shortEffect": "Contact may inflict poison, paralysis, or sleep on the attacker."
+      "shortEffect": "Has a 30% chance of inflcting either paralysis, poison, or sleep on attacking Pokémon on contact."
     },
     {
       "id": 28,
       "slug": "synchronize",
       "displayName": "Synchronize",
-      "shortEffect": "Passes burn, paralysis, or poison back to the attacker."
+      "shortEffect": "Copies burns, paralysis, and poison received onto the Pokémon that inflicted them."
+    },
+    {
+      "id": 29,
+      "slug": "clear-body",
+      "displayName": "Clear Body",
+      "shortEffect": "Prevents stats from being lowered by other Pokémon."
+    },
+    {
+      "id": 30,
+      "slug": "natural-cure",
+      "displayName": "Natural Cure",
+      "shortEffect": "Cures any major status ailment upon switching out."
+    },
+    {
+      "id": 31,
+      "slug": "lightning-rod",
+      "displayName": "Lightning Rod",
+      "shortEffect": "Redirects single-target Electric moves to this Pokémon where possible. Absorbs Electric moves, raising Special Attack one stage."
+    },
+    {
+      "id": 32,
+      "slug": "serene-grace",
+      "displayName": "Serene Grace",
+      "shortEffect": "Doubles the chance of moves' extra effects occurring."
+    },
+    {
+      "id": 33,
+      "slug": "swift-swim",
+      "displayName": "Swift Swim",
+      "shortEffect": "Doubles Speed during rain."
+    },
+    {
+      "id": 34,
+      "slug": "chlorophyll",
+      "displayName": "Chlorophyll",
+      "shortEffect": "Doubles Speed during strong sunlight."
+    },
+    {
+      "id": 35,
+      "slug": "illuminate",
+      "displayName": "Illuminate",
+      "shortEffect": "Doubles the wild encounter rate."
+    },
+    {
+      "id": 36,
+      "slug": "trace",
+      "displayName": "Trace",
+      "shortEffect": "Copies an opponent's ability upon entering battle."
+    },
+    {
+      "id": 37,
+      "slug": "huge-power",
+      "displayName": "Huge Power",
+      "shortEffect": "Doubles Attack in battle."
+    },
+    {
+      "id": 38,
+      "slug": "poison-point",
+      "displayName": "Poison Point",
+      "shortEffect": "Has a 30% chance of poisoning attacking Pokémon on contact."
+    },
+    {
+      "id": 39,
+      "slug": "inner-focus",
+      "displayName": "Inner Focus",
+      "shortEffect": "Prevents flinching."
+    },
+    {
+      "id": 40,
+      "slug": "magma-armor",
+      "displayName": "Magma Armor",
+      "shortEffect": "Prevents freezing."
+    },
+    {
+      "id": 41,
+      "slug": "water-veil",
+      "displayName": "Water Veil",
+      "shortEffect": "Prevents burns."
+    },
+    {
+      "id": 42,
+      "slug": "magnet-pull",
+      "displayName": "Magnet Pull",
+      "shortEffect": "Prevents Steel opponents from fleeing or switching out."
+    },
+    {
+      "id": 43,
+      "slug": "soundproof",
+      "displayName": "Soundproof",
+      "shortEffect": "Protects against sound-based moves."
+    },
+    {
+      "id": 44,
+      "slug": "rain-dish",
+      "displayName": "Rain Dish",
+      "shortEffect": "Heals for 1/16 max HP after each turn during rain."
+    },
+    {
+      "id": 45,
+      "slug": "sand-stream",
+      "displayName": "Sand Stream",
+      "shortEffect": "Summons a sandstorm that lasts indefinitely upon entering battle."
+    },
+    {
+      "id": 46,
+      "slug": "pressure",
+      "displayName": "Pressure",
+      "shortEffect": "Increases the PP cost of moves targetting the Pokémon by one."
     },
     {
       "id": 47,
       "slug": "thick-fat",
       "displayName": "Thick Fat",
-      "shortEffect": "Halves damage taken from Fire- and Ice-type moves."
+      "shortEffect": "Halves damage from Fire and Ice moves."
+    },
+    {
+      "id": 48,
+      "slug": "early-bird",
+      "displayName": "Early Bird",
+      "shortEffect": "Makes sleep pass twice as quickly."
+    },
+    {
+      "id": 49,
+      "slug": "flame-body",
+      "displayName": "Flame Body",
+      "shortEffect": "Has a 30% chance of burning attacking Pokémon on contact."
+    },
+    {
+      "id": 50,
+      "slug": "run-away",
+      "displayName": "Run Away",
+      "shortEffect": "Ensures success fleeing from wild battles."
+    },
+    {
+      "id": 51,
+      "slug": "keen-eye",
+      "displayName": "Keen Eye",
+      "shortEffect": "Prevents accuracy from being lowered."
+    },
+    {
+      "id": 52,
+      "slug": "hyper-cutter",
+      "displayName": "Hyper Cutter",
+      "shortEffect": "Prevents Attack from being lowered by other Pokémon."
+    },
+    {
+      "id": 53,
+      "slug": "pickup",
+      "displayName": "Pickup",
+      "shortEffect": "Picks up other Pokémon's used and Flung held items. May also pick up an item after battle."
+    },
+    {
+      "id": 54,
+      "slug": "truant",
+      "displayName": "Truant",
+      "shortEffect": "Skips every second turn."
+    },
+    {
+      "id": 55,
+      "slug": "hustle",
+      "displayName": "Hustle",
+      "shortEffect": "Strengthens physical moves to inflict 1.5× damage, but decreases their accuracy to 0.8×."
+    },
+    {
+      "id": 56,
+      "slug": "cute-charm",
+      "displayName": "Cute Charm",
+      "shortEffect": "Has a 30% chance of infatuating attacking Pokémon on contact."
+    },
+    {
+      "id": 57,
+      "slug": "plus",
+      "displayName": "Plus",
+      "shortEffect": "Increases Special Attack to 1.5× when a friendly Pokémon has Plus or Minus."
+    },
+    {
+      "id": 58,
+      "slug": "minus",
+      "displayName": "Minus",
+      "shortEffect": "Increases Special Attack to 1.5× when a friendly Pokémon has Plus or Minus."
+    },
+    {
+      "id": 59,
+      "slug": "forecast",
+      "displayName": "Forecast",
+      "shortEffect": "Changes Castform's type and form to match the weather."
+    },
+    {
+      "id": 60,
+      "slug": "sticky-hold",
+      "displayName": "Sticky Hold",
+      "shortEffect": "Prevents a held item from being removed by other Pokémon."
+    },
+    {
+      "id": 61,
+      "slug": "shed-skin",
+      "displayName": "Shed Skin",
+      "shortEffect": "Has a 33% chance of curing any major status ailment after each turn."
     },
     {
       "id": 62,
       "slug": "guts",
       "displayName": "Guts",
-      "shortEffect": "Boosts Attack if the Pokémon has a status condition."
+      "shortEffect": "Increases Attack to 1.5× with a major status ailment."
+    },
+    {
+      "id": 63,
+      "slug": "marvel-scale",
+      "displayName": "Marvel Scale",
+      "shortEffect": "Increases Defense to 1.5× with a major status ailment."
+    },
+    {
+      "id": 64,
+      "slug": "liquid-ooze",
+      "displayName": "Liquid Ooze",
+      "shortEffect": "Damages opponents using leeching moves for as much as they would heal."
     },
     {
       "id": 65,
       "slug": "overgrow",
       "displayName": "Overgrow",
-      "shortEffect": "Powers up Grass-type moves when HP is low."
+      "shortEffect": "Strengthens Grass moves to inflict 1.5× damage at 1/3 max HP or less."
     },
     {
       "id": 66,
       "slug": "blaze",
       "displayName": "Blaze",
-      "shortEffect": "Powers up Fire-type moves when HP is low."
+      "shortEffect": "Strengthens Fire moves to inflict 1.5× damage at 1/3 max HP or less."
     },
     {
       "id": 67,
       "slug": "torrent",
       "displayName": "Torrent",
-      "shortEffect": "Powers up Water-type moves when HP is low."
+      "shortEffect": "Strengthens Water moves to inflict 1.5× damage at 1/3 max HP or less."
+    },
+    {
+      "id": 68,
+      "slug": "swarm",
+      "displayName": "Swarm",
+      "shortEffect": "Strengthens Bug moves to inflict 1.5× damage at 1/3 max HP or less."
+    },
+    {
+      "id": 69,
+      "slug": "rock-head",
+      "displayName": "Rock Head",
+      "shortEffect": "Protects against recoil damage."
+    },
+    {
+      "id": 70,
+      "slug": "drought",
+      "displayName": "Drought",
+      "shortEffect": "Summons strong sunlight that lasts indefinitely upon entering battle."
+    },
+    {
+      "id": 71,
+      "slug": "arena-trap",
+      "displayName": "Arena Trap",
+      "shortEffect": "Prevents opponents from fleeing or switching out. Eluded by Flying-types and Pokémon in the air."
+    },
+    {
+      "id": 72,
+      "slug": "vital-spirit",
+      "displayName": "Vital Spirit",
+      "shortEffect": "Prevents sleep."
+    },
+    {
+      "id": 73,
+      "slug": "white-smoke",
+      "displayName": "White Smoke",
+      "shortEffect": "Prevents stats from being lowered by other Pokémon."
+    },
+    {
+      "id": 74,
+      "slug": "pure-power",
+      "displayName": "Pure Power",
+      "shortEffect": "Doubles Attack in battle."
+    },
+    {
+      "id": 75,
+      "slug": "shell-armor",
+      "displayName": "Shell Armor",
+      "shortEffect": "Protects against critical hits."
+    },
+    {
+      "id": 76,
+      "slug": "air-lock",
+      "displayName": "Air Lock",
+      "shortEffect": "Negates all effects of weather, but does not prevent the weather itself."
+    },
+    {
+      "id": 77,
+      "slug": "tangled-feet",
+      "displayName": "Tangled Feet",
+      "shortEffect": "Doubles evasion when confused."
+    },
+    {
+      "id": 78,
+      "slug": "motor-drive",
+      "displayName": "Motor Drive",
+      "shortEffect": "Absorbs Electric moves, raising Speed one stage."
+    },
+    {
+      "id": 79,
+      "slug": "rivalry",
+      "displayName": "Rivalry",
+      "shortEffect": "Increases damage inflicted to 1.25× against Pokémon of the same gender, but decreases damage to 0.75× against the opposite gender."
+    },
+    {
+      "id": 80,
+      "slug": "steadfast",
+      "displayName": "Steadfast",
+      "shortEffect": "Raises Speed one stage upon flinching."
+    },
+    {
+      "id": 81,
+      "slug": "snow-cloak",
+      "displayName": "Snow Cloak",
+      "shortEffect": "Increases evasion to 1.25× during hail. Protects against hail damage."
+    },
+    {
+      "id": 82,
+      "slug": "gluttony",
+      "displayName": "Gluttony",
+      "shortEffect": "Makes the Pokémon eat any held Berry triggered by low HP below 1/2 its max HP."
+    },
+    {
+      "id": 83,
+      "slug": "anger-point",
+      "displayName": "Anger Point",
+      "shortEffect": "Raises Attack to the maximum of six stages upon receiving a critical hit."
+    },
+    {
+      "id": 84,
+      "slug": "unburden",
+      "displayName": "Unburden",
+      "shortEffect": "Doubles Speed upon using or losing a held item."
+    },
+    {
+      "id": 85,
+      "slug": "heatproof",
+      "displayName": "Heatproof",
+      "shortEffect": "Halves damage from Fire moves and burns."
+    },
+    {
+      "id": 86,
+      "slug": "simple",
+      "displayName": "Simple",
+      "shortEffect": "Doubles the Pokémon's stat modifiers. These doubled modifiers are still capped at -6 or 6 stages."
+    },
+    {
+      "id": 87,
+      "slug": "dry-skin",
+      "displayName": "Dry Skin",
+      "shortEffect": "Causes 1/8 max HP in damage each turn during strong sunlight, but heals for 1/8 max HP during rain. Increases damage from Fire moves to 1.25×, but absorbs Water moves, healing for 1/4 max HP."
+    },
+    {
+      "id": 88,
+      "slug": "download",
+      "displayName": "Download",
+      "shortEffect": "Raises the attack stat corresponding to the opponents' weaker defense one stage upon entering battle."
+    },
+    {
+      "id": 89,
+      "slug": "iron-fist",
+      "displayName": "Iron Fist",
+      "shortEffect": "Strengthens punch-based moves to 1.2× their power."
+    },
+    {
+      "id": 90,
+      "slug": "poison-heal",
+      "displayName": "Poison Heal",
+      "shortEffect": "Heals for 1/8 max HP after each turn when poisoned in place of damage."
+    },
+    {
+      "id": 91,
+      "slug": "adaptability",
+      "displayName": "Adaptability",
+      "shortEffect": "Increases the same-type attack bonus from 1.5× to 2×."
+    },
+    {
+      "id": 92,
+      "slug": "skill-link",
+      "displayName": "Skill Link",
+      "shortEffect": "Extends two-to-five-hit moves and Triple Kick to their full length every time."
+    },
+    {
+      "id": 93,
+      "slug": "hydration",
+      "displayName": "Hydration",
+      "shortEffect": "Cures any major status ailment after each turn during rain."
+    },
+    {
+      "id": 94,
+      "slug": "solar-power",
+      "displayName": "Solar Power",
+      "shortEffect": "Increases Special Attack to 1.5× but costs 1/8 max HP after each turn during strong sunlight."
+    },
+    {
+      "id": 95,
+      "slug": "quick-feet",
+      "displayName": "Quick Feet",
+      "shortEffect": "Increases Speed to 1.5× with a major status ailment."
+    },
+    {
+      "id": 96,
+      "slug": "normalize",
+      "displayName": "Normalize",
+      "shortEffect": "Makes the Pokémon's moves all act Normal-type."
+    },
+    {
+      "id": 97,
+      "slug": "sniper",
+      "displayName": "Sniper",
+      "shortEffect": "Strengthens critical hits to inflict 3× damage rather than 2×."
+    },
+    {
+      "id": 98,
+      "slug": "magic-guard",
+      "displayName": "Magic Guard",
+      "shortEffect": "Protects against damage not directly caused by a move."
+    },
+    {
+      "id": 99,
+      "slug": "no-guard",
+      "displayName": "No Guard",
+      "shortEffect": "Ensures all moves used by and against the Pokémon hit."
+    },
+    {
+      "id": 100,
+      "slug": "stall",
+      "displayName": "Stall",
+      "shortEffect": "Makes the Pokémon move last within its move's priority bracket."
+    },
+    {
+      "id": 101,
+      "slug": "technician",
+      "displayName": "Technician",
+      "shortEffect": "Strengthens moves of 60 base power or less to 1.5× their power."
+    },
+    {
+      "id": 102,
+      "slug": "leaf-guard",
+      "displayName": "Leaf Guard",
+      "shortEffect": "Protects against major status ailments during strong sunlight."
+    },
+    {
+      "id": 103,
+      "slug": "klutz",
+      "displayName": "Klutz",
+      "shortEffect": "Prevents the Pokémon from using its held item in battle."
+    },
+    {
+      "id": 104,
+      "slug": "mold-breaker",
+      "displayName": "Mold Breaker",
+      "shortEffect": "Bypasses targets' abilities if they could hinder or prevent a move."
+    },
+    {
+      "id": 105,
+      "slug": "super-luck",
+      "displayName": "Super Luck",
+      "shortEffect": "Raises moves' critical hit rates one stage."
+    },
+    {
+      "id": 106,
+      "slug": "aftermath",
+      "displayName": "Aftermath",
+      "shortEffect": "Damages the attacker for 1/4 its max HP when knocked out by a contact move."
+    },
+    {
+      "id": 107,
+      "slug": "anticipation",
+      "displayName": "Anticipation",
+      "shortEffect": "Notifies all trainers upon entering battle if an opponent has a super-effective move, Self-Destruct, Explosion, or a one-hit KO move."
+    },
+    {
+      "id": 108,
+      "slug": "forewarn",
+      "displayName": "Forewarn",
+      "shortEffect": "Reveals the opponents' strongest move upon entering battle."
+    },
+    {
+      "id": 109,
+      "slug": "unaware",
+      "displayName": "Unaware",
+      "shortEffect": "Ignores other Pokémon's stat modifiers for damage and accuracy calculation."
+    },
+    {
+      "id": 110,
+      "slug": "tinted-lens",
+      "displayName": "Tinted Lens",
+      "shortEffect": "Doubles damage inflicted with not-very-effective moves."
+    },
+    {
+      "id": 111,
+      "slug": "filter",
+      "displayName": "Filter",
+      "shortEffect": "Decreases damage taken from super-effective moves by 1/4."
+    },
+    {
+      "id": 112,
+      "slug": "slow-start",
+      "displayName": "Slow Start",
+      "shortEffect": "Halves Attack and Speed for five turns upon entering battle."
+    },
+    {
+      "id": 113,
+      "slug": "scrappy",
+      "displayName": "Scrappy",
+      "shortEffect": "Lets the Pokémon's Normal and Fighting moves hit Ghost Pokémon."
+    },
+    {
+      "id": 114,
+      "slug": "storm-drain",
+      "displayName": "Storm Drain",
+      "shortEffect": "Redirects single-target Water moves to this Pokémon where possible. Absorbs Water moves, raising Special Attack one stage."
+    },
+    {
+      "id": 115,
+      "slug": "ice-body",
+      "displayName": "Ice Body",
+      "shortEffect": "Heals for 1/16 max HP after each turn during hail. Protects against hail damage."
+    },
+    {
+      "id": 116,
+      "slug": "solid-rock",
+      "displayName": "Solid Rock",
+      "shortEffect": "Decreases damage taken from super-effective moves by 1/4."
+    },
+    {
+      "id": 117,
+      "slug": "snow-warning",
+      "displayName": "Snow Warning",
+      "shortEffect": "Summons hail that lasts indefinitely upon entering battle."
+    },
+    {
+      "id": 118,
+      "slug": "honey-gather",
+      "displayName": "Honey Gather",
+      "shortEffect": "The Pokémon may pick up Honey after battle."
+    },
+    {
+      "id": 119,
+      "slug": "frisk",
+      "displayName": "Frisk",
+      "shortEffect": "Reveals an opponent's held item upon entering battle."
+    },
+    {
+      "id": 120,
+      "slug": "reckless",
+      "displayName": "Reckless",
+      "shortEffect": "Strengthens recoil moves to 1.2× their power."
+    },
+    {
+      "id": 121,
+      "slug": "multitype",
+      "displayName": "Multitype",
+      "shortEffect": "Changes Arceus's type and form to match its held Plate."
+    },
+    {
+      "id": 122,
+      "slug": "flower-gift",
+      "displayName": "Flower Gift",
+      "shortEffect": "Increases friendly Pokémon's Attack and Special Defense to 1.5× during strong sunlight."
+    },
+    {
+      "id": 123,
+      "slug": "bad-dreams",
+      "displayName": "Bad Dreams",
+      "shortEffect": "Damages sleeping opponents for 1/8 their max HP after each turn."
+    },
+    {
+      "id": 124,
+      "slug": "pickpocket",
+      "displayName": "Pickpocket",
+      "shortEffect": "Steals attacking Pokémon's held items on contact."
+    },
+    {
+      "id": 125,
+      "slug": "sheer-force",
+      "displayName": "Sheer Force",
+      "shortEffect": "Strengthens moves with extra effects to 1.3× their power, but prevents their extra effects."
+    },
+    {
+      "id": 126,
+      "slug": "contrary",
+      "displayName": "Contrary",
+      "shortEffect": "Inverts stat changes."
+    },
+    {
+      "id": 127,
+      "slug": "unnerve",
+      "displayName": "Unnerve",
+      "shortEffect": "Prevents opposing Pokémon from eating held Berries."
+    },
+    {
+      "id": 128,
+      "slug": "defiant",
+      "displayName": "Defiant",
+      "shortEffect": "Raises Attack two stages upon having any stat lowered."
+    },
+    {
+      "id": 129,
+      "slug": "defeatist",
+      "displayName": "Defeatist",
+      "shortEffect": "Halves Attack and Special Attack at 50% max HP or less."
     },
     {
       "id": 130,
       "slug": "cursed-body",
       "displayName": "Cursed Body",
-      "shortEffect": "May disable a move that deals damage to the Pokémon."
+      "shortEffect": "Has a 30% chance of Disabling any move that hits the Pokémon."
+    },
+    {
+      "id": 131,
+      "slug": "healer",
+      "displayName": "Healer",
+      "shortEffect": "Has a 30% chance of curing each adjacent ally of any major status ailment after each turn."
+    },
+    {
+      "id": 132,
+      "slug": "friend-guard",
+      "displayName": "Friend Guard",
+      "shortEffect": "Decreases all direct damage taken by friendly Pokémon to 0.75×."
+    },
+    {
+      "id": 133,
+      "slug": "weak-armor",
+      "displayName": "Weak Armor",
+      "shortEffect": "Raises Speed and lowers Defense by one stage each upon being hit by a physical move."
+    },
+    {
+      "id": 134,
+      "slug": "heavy-metal",
+      "displayName": "Heavy Metal",
+      "shortEffect": "Doubles the Pokémon's weight."
+    },
+    {
+      "id": 135,
+      "slug": "light-metal",
+      "displayName": "Light Metal",
+      "shortEffect": "Halves the Pokémon's weight."
+    },
+    {
+      "id": 136,
+      "slug": "multiscale",
+      "displayName": "Multiscale",
+      "shortEffect": "Halves damage taken from full HP."
+    },
+    {
+      "id": 137,
+      "slug": "toxic-boost",
+      "displayName": "Toxic Boost",
+      "shortEffect": "Increases Attack to 1.5× when poisoned."
+    },
+    {
+      "id": 138,
+      "slug": "flare-boost",
+      "displayName": "Flare Boost",
+      "shortEffect": "Increases Special Attack to 1.5× when burned."
+    },
+    {
+      "id": 139,
+      "slug": "harvest",
+      "displayName": "Harvest",
+      "shortEffect": "Has a 50% chance of restoring a used Berry after each turn if the Pokémon has held no items in the meantime."
+    },
+    {
+      "id": 140,
+      "slug": "telepathy",
+      "displayName": "Telepathy",
+      "shortEffect": "Protects against friendly Pokémon's damaging moves."
+    },
+    {
+      "id": 141,
+      "slug": "moody",
+      "displayName": "Moody",
+      "shortEffect": "Raises a random stat two stages and lowers another one stage after each turn."
+    },
+    {
+      "id": 142,
+      "slug": "overcoat",
+      "displayName": "Overcoat",
+      "shortEffect": "Protects against damage from weather."
+    },
+    {
+      "id": 143,
+      "slug": "poison-touch",
+      "displayName": "Poison Touch",
+      "shortEffect": "Has a 30% chance of poisoning target Pokémon upon contact."
+    },
+    {
+      "id": 144,
+      "slug": "regenerator",
+      "displayName": "Regenerator",
+      "shortEffect": "Heals for 1/3 max HP upon switching out."
+    },
+    {
+      "id": 145,
+      "slug": "big-pecks",
+      "displayName": "Big Pecks",
+      "shortEffect": "Protects against Defense drops."
+    },
+    {
+      "id": 146,
+      "slug": "sand-rush",
+      "displayName": "Sand Rush",
+      "shortEffect": "Doubles Speed during a sandstorm. Protects against sandstorm damage."
+    },
+    {
+      "id": 147,
+      "slug": "wonder-skin",
+      "displayName": "Wonder Skin",
+      "shortEffect": "Lowers incoming non-damaging moves' base accuracy to exactly 50%."
+    },
+    {
+      "id": 148,
+      "slug": "analytic",
+      "displayName": "Analytic",
+      "shortEffect": "Strengthens moves to 1.3× their power when moving last."
+    },
+    {
+      "id": 149,
+      "slug": "illusion",
+      "displayName": "Illusion",
+      "shortEffect": "Takes the appearance of the last conscious party Pokémon upon being sent out until hit by a damaging move."
+    },
+    {
+      "id": 150,
+      "slug": "imposter",
+      "displayName": "Imposter",
+      "shortEffect": "Transforms upon entering battle."
+    },
+    {
+      "id": 151,
+      "slug": "infiltrator",
+      "displayName": "Infiltrator",
+      "shortEffect": "Bypasses Light Screen, Reflect, and Safeguard."
+    },
+    {
+      "id": 152,
+      "slug": "mummy",
+      "displayName": "Mummy",
+      "shortEffect": "Changes attacking Pokémon's abilities to Mummy on contact."
+    },
+    {
+      "id": 153,
+      "slug": "moxie",
+      "displayName": "Moxie",
+      "shortEffect": "Raises Attack one stage upon KOing a Pokémon."
+    },
+    {
+      "id": 154,
+      "slug": "justified",
+      "displayName": "Justified",
+      "shortEffect": "Raises Attack one stage upon taking damage from a Dark move."
+    },
+    {
+      "id": 155,
+      "slug": "rattled",
+      "displayName": "Rattled",
+      "shortEffect": "Raises Speed one stage upon being hit by a Dark, Ghost, or Bug move."
+    },
+    {
+      "id": 156,
+      "slug": "magic-bounce",
+      "displayName": "Magic Bounce",
+      "shortEffect": "Reflects most non-damaging moves back at their user."
+    },
+    {
+      "id": 157,
+      "slug": "sap-sipper",
+      "displayName": "Sap Sipper",
+      "shortEffect": "Absorbs Grass moves, raising Attack one stage."
+    },
+    {
+      "id": 158,
+      "slug": "prankster",
+      "displayName": "Prankster",
+      "shortEffect": "Raises non-damaging moves' priority by one stage."
+    },
+    {
+      "id": 159,
+      "slug": "sand-force",
+      "displayName": "Sand Force",
+      "shortEffect": "Strengthens Rock, Ground, and Steel moves to 1.3× their power during a sandstorm. Protects against sandstorm damage."
+    },
+    {
+      "id": 160,
+      "slug": "iron-barbs",
+      "displayName": "Iron Barbs",
+      "shortEffect": "Damages attacking Pokémon for 1/8 their max HP on contact."
+    },
+    {
+      "id": 161,
+      "slug": "zen-mode",
+      "displayName": "Zen Mode",
+      "shortEffect": "Changes Darmanitan's form after each turn depending on its HP: Zen Mode below 50% max HP, and Standard Mode otherwise."
+    },
+    {
+      "id": 162,
+      "slug": "victory-star",
+      "displayName": "Victory Star",
+      "shortEffect": "Increases moves' accuracy to 1.1× for friendly Pokémon."
+    },
+    {
+      "id": 163,
+      "slug": "turboblaze",
+      "displayName": "Turboblaze",
+      "shortEffect": "Bypasses targets' abilities if they could hinder or prevent moves."
+    },
+    {
+      "id": 164,
+      "slug": "teravolt",
+      "displayName": "Teravolt",
+      "shortEffect": "Bypasses targets' abilities if they could hinder or prevent moves."
+    },
+    {
+      "id": 165,
+      "slug": "aroma-veil",
+      "displayName": "Aroma Veil",
+      "shortEffect": "Protects allies against moves that affect their mental state."
+    },
+    {
+      "id": 166,
+      "slug": "flower-veil",
+      "displayName": "Flower Veil",
+      "shortEffect": "Protects friendly Grass Pokémon from having their stats lowered by other Pokémon."
+    },
+    {
+      "id": 167,
+      "slug": "cheek-pouch",
+      "displayName": "Cheek Pouch",
+      "shortEffect": "Restores HP upon eating a Berry, in addition to the Berry's effect."
+    },
+    {
+      "id": 168,
+      "slug": "protean",
+      "displayName": "Protean",
+      "shortEffect": "Changes the bearer's type to match each move it uses."
+    },
+    {
+      "id": 169,
+      "slug": "fur-coat",
+      "displayName": "Fur Coat",
+      "shortEffect": "Halves damage from physical attacks."
+    },
+    {
+      "id": 170,
+      "slug": "magician",
+      "displayName": "Magician",
+      "shortEffect": "Steals the target's held item when the bearer uses a damaging move."
+    },
+    {
+      "id": 171,
+      "slug": "bulletproof",
+      "displayName": "Bulletproof",
+      "shortEffect": "Protects against bullet, ball, and bomb-based moves."
+    },
+    {
+      "id": 172,
+      "slug": "competitive",
+      "displayName": "Competitive",
+      "shortEffect": "Raises Special Attack by two stages upon having any stat lowered."
+    },
+    {
+      "id": 173,
+      "slug": "strong-jaw",
+      "displayName": "Strong Jaw",
+      "shortEffect": "Strengthens biting moves to 1.5× their power."
+    },
+    {
+      "id": 174,
+      "slug": "refrigerate",
+      "displayName": "Refrigerate",
+      "shortEffect": "Turns the bearer's Normal moves into Ice moves and strengthens them to 1.3× their power."
+    },
+    {
+      "id": 175,
+      "slug": "sweet-veil",
+      "displayName": "Sweet Veil",
+      "shortEffect": "Prevents friendly Pokémon from sleeping."
+    },
+    {
+      "id": 176,
+      "slug": "stance-change",
+      "displayName": "Stance Change",
+      "shortEffect": "Changes Aegislash to Blade Forme before using a damaging move, or Shield Forme before using King’s Shield."
+    },
+    {
+      "id": 177,
+      "slug": "gale-wings",
+      "displayName": "Gale Wings",
+      "shortEffect": "Raises Flying moves' priority by one stage."
+    },
+    {
+      "id": 178,
+      "slug": "mega-launcher",
+      "displayName": "Mega Launcher",
+      "shortEffect": "Strengthens aura and pulse moves to 1.5× their power."
+    },
+    {
+      "id": 179,
+      "slug": "grass-pelt",
+      "displayName": "Grass Pelt",
+      "shortEffect": "Boosts Defense while Grassy Terrain is in effect."
+    },
+    {
+      "id": 180,
+      "slug": "symbiosis",
+      "displayName": "Symbiosis",
+      "shortEffect": "Passes the bearer's held item to an ally when the ally uses up its item."
+    },
+    {
+      "id": 181,
+      "slug": "tough-claws",
+      "displayName": "Tough Claws",
+      "shortEffect": "Strengthens moves that make contact to 1.33× their power."
+    },
+    {
+      "id": 182,
+      "slug": "pixilate",
+      "displayName": "Pixilate",
+      "shortEffect": "Turns the bearer's Normal moves into Fairy moves and strengthens them to 1.3× their power."
+    },
+    {
+      "id": 183,
+      "slug": "gooey",
+      "displayName": "Gooey",
+      "shortEffect": "Lowers attacking Pokémon's Speed by one stage on contact."
+    },
+    {
+      "id": 184,
+      "slug": "aerilate",
+      "displayName": "Aerilate",
+      "shortEffect": "Turns the bearer's Normal moves into Flying moves and strengthens them to 1.3× their power."
+    },
+    {
+      "id": 185,
+      "slug": "parental-bond",
+      "displayName": "Parental Bond",
+      "shortEffect": "Lets the bearer hit twice with damaging moves. The second hit has half power."
+    },
+    {
+      "id": 186,
+      "slug": "dark-aura",
+      "displayName": "Dark Aura",
+      "shortEffect": "Strengthens Dark moves to 1.33× their power for all friendly and opposing Pokémon."
+    },
+    {
+      "id": 187,
+      "slug": "fairy-aura",
+      "displayName": "Fairy Aura",
+      "shortEffect": "Strengthens Fairy moves to 1.33× their power for all friendly and opposing Pokémon."
+    },
+    {
+      "id": 188,
+      "slug": "aura-break",
+      "displayName": "Aura Break",
+      "shortEffect": "Makes Dark Aura and Fairy Aura weaken moves of their respective types."
+    },
+    {
+      "id": 189,
+      "slug": "primordial-sea",
+      "displayName": "Primordial Sea",
+      "shortEffect": "Creates heavy rain, which has all the properties of Rain Dance, cannot be replaced, and causes damaging Fire moves to fail."
+    },
+    {
+      "id": 190,
+      "slug": "desolate-land",
+      "displayName": "Desolate Land",
+      "shortEffect": "Creates extremely harsh sunlight, which has all the properties of Sunny Day, cannot be replaced, and causes damaging Water moves to fail."
+    },
+    {
+      "id": 191,
+      "slug": "delta-stream",
+      "displayName": "Delta Stream",
+      "shortEffect": "Creates a mysterious air current, which cannot be replaced and causes moves to never be super effective against Flying Pokémon."
+    },
+    {
+      "id": 192,
+      "slug": "stamina",
+      "displayName": "Stamina",
+      "shortEffect": "Raises this Pokémon's Defense by one stage when it takes damage from a move."
+    },
+    {
+      "id": 193,
+      "slug": "wimp-out",
+      "displayName": "Wimp Out",
+      "shortEffect": "This Pokémon automatically switches out when its HP drops below half."
+    },
+    {
+      "id": 194,
+      "slug": "emergency-exit",
+      "displayName": "Emergency Exit",
+      "shortEffect": "This Pokémon automatically switches out when its HP drops below half."
+    },
+    {
+      "id": 195,
+      "slug": "water-compaction",
+      "displayName": "Water Compaction",
+      "shortEffect": "Raises this Pokémon's Defense by two stages when it's hit by a Water move."
+    },
+    {
+      "id": 196,
+      "slug": "merciless",
+      "displayName": "Merciless",
+      "shortEffect": "This Pokémon's moves critical hit against poisoned targets."
+    },
+    {
+      "id": 197,
+      "slug": "shields-down",
+      "displayName": "Shields Down",
+      "shortEffect": "Transforms this Minior between Core Form and Meteor Form. Prevents major status ailments and drowsiness while in Meteor Form."
+    },
+    {
+      "id": 198,
+      "slug": "stakeout",
+      "displayName": "Stakeout",
+      "shortEffect": "This Pokémon's moves have double power against Pokémon that switched in this turn."
+    },
+    {
+      "id": 199,
+      "slug": "water-bubble",
+      "displayName": "Water Bubble",
+      "shortEffect": "Halves damage from Fire moves, doubles damage of Water moves, and prevents burns."
+    },
+    {
+      "id": 200,
+      "slug": "steelworker",
+      "displayName": "Steelworker",
+      "shortEffect": "This Pokémon's Steel moves have 1.5× power."
+    },
+    {
+      "id": 201,
+      "slug": "berserk",
+      "displayName": "Berserk",
+      "shortEffect": "Raises this Pokémon's Special Attack by one stage every time its HP drops below half."
+    },
+    {
+      "id": 202,
+      "slug": "slush-rush",
+      "displayName": "Slush Rush",
+      "shortEffect": "During Hail, this Pokémon has double Speed."
+    },
+    {
+      "id": 203,
+      "slug": "long-reach",
+      "displayName": "Long Reach",
+      "shortEffect": "This Pokémon's moves do not make contact."
+    },
+    {
+      "id": 204,
+      "slug": "liquid-voice",
+      "displayName": "Liquid Voice",
+      "shortEffect": "Sound-based moves become Water-type."
+    },
+    {
+      "id": 205,
+      "slug": "triage",
+      "displayName": "Triage",
+      "shortEffect": "This Pokémon's healing moves have their priority increased by 3."
+    },
+    {
+      "id": 206,
+      "slug": "galvanize",
+      "displayName": "Galvanize",
+      "shortEffect": "This Pokémon's Normal moves are Electric and have their power increased to 1.2×."
+    },
+    {
+      "id": 207,
+      "slug": "surge-surfer",
+      "displayName": "Surge Surfer",
+      "shortEffect": "Doubles this Pokémon's Speed on Electric Terrain."
+    },
+    {
+      "id": 208,
+      "slug": "schooling",
+      "displayName": "Schooling",
+      "shortEffect": "Wishiwashi becomes Schooling Form when its HP is 25% or higher."
+    },
+    {
+      "id": 209,
+      "slug": "disguise",
+      "displayName": "Disguise",
+      "shortEffect": "Prevents the first instance of battle damage."
+    },
+    {
+      "id": 210,
+      "slug": "battle-bond",
+      "displayName": "Battle Bond",
+      "shortEffect": "Transforms this Pokémon into Ash-Greninja after fainting an opponent. Water Shuriken's power is 20 and always hits three times."
+    },
+    {
+      "id": 211,
+      "slug": "power-construct",
+      "displayName": "Power Construct",
+      "shortEffect": "Transforms 10% or 50% Zygarde into Complete Forme when its HP is below 50%."
+    },
+    {
+      "id": 212,
+      "slug": "corrosion",
+      "displayName": "Corrosion",
+      "shortEffect": "This Pokémon can inflict poison on Poison and Steel Pokémon."
+    },
+    {
+      "id": 213,
+      "slug": "comatose",
+      "displayName": "Comatose",
+      "shortEffect": "This Pokémon always acts as though it were Asleep."
+    },
+    {
+      "id": 214,
+      "slug": "queenly-majesty",
+      "displayName": "Queenly Majesty",
+      "shortEffect": "Opposing Pokémon cannot use priority attacks."
+    },
+    {
+      "id": 215,
+      "slug": "innards-out",
+      "displayName": "Innards Out",
+      "shortEffect": "When this Pokémon faints from an opponent's move, that opponent takes damage equal to the HP this Pokémon had remaining."
+    },
+    {
+      "id": 216,
+      "slug": "dancer",
+      "displayName": "Dancer",
+      "shortEffect": "Whenever another Pokémon uses a dance move, this Pokémon will use the same move immediately afterwards."
+    },
+    {
+      "id": 217,
+      "slug": "battery",
+      "displayName": "Battery",
+      "shortEffect": "Ally Pokémon's moves have their power increased to 1.3×."
+    },
+    {
+      "id": 218,
+      "slug": "fluffy",
+      "displayName": "Fluffy",
+      "shortEffect": "Damage from contact moves is halved. Damage from Fire moves is doubled."
+    },
+    {
+      "id": 219,
+      "slug": "dazzling",
+      "displayName": "Dazzling",
+      "shortEffect": "Opposing Pokémon cannot use priority attacks."
+    },
+    {
+      "id": 220,
+      "slug": "soul-heart",
+      "displayName": "Soul-Heart",
+      "shortEffect": "This Pokémon's Special Attack rises by one stage every time any Pokémon faints."
+    },
+    {
+      "id": 221,
+      "slug": "tangling-hair",
+      "displayName": "Tangling Hair",
+      "shortEffect": "When this Pokémon takes regular damage from a contact move, the attacking Pokémon's Speed lowers by one stage."
+    },
+    {
+      "id": 222,
+      "slug": "receiver",
+      "displayName": "Receiver",
+      "shortEffect": "When an ally faints, this Pokémon gains its Ability."
+    },
+    {
+      "id": 223,
+      "slug": "power-of-alchemy",
+      "displayName": "Power of Alchemy",
+      "shortEffect": "When an ally faints, this Pokémon gains its Ability."
+    },
+    {
+      "id": 224,
+      "slug": "beast-boost",
+      "displayName": "Beast Boost",
+      "shortEffect": "Raises this Pokémon's highest stat by one stage when it faints another Pokémon."
+    },
+    {
+      "id": 225,
+      "slug": "rks-system",
+      "displayName": "RKS System",
+      "shortEffect": "Changes this Pokémon's type to match its held Memory."
+    },
+    {
+      "id": 226,
+      "slug": "electric-surge",
+      "displayName": "Electric Surge",
+      "shortEffect": "When this Pokémon enters battle, it changes the terrain to Electric Terrain."
+    },
+    {
+      "id": 227,
+      "slug": "psychic-surge",
+      "displayName": "Psychic Surge",
+      "shortEffect": "When this Pokémon enters battle, it changes the terrain to Psychic Terrain."
+    },
+    {
+      "id": 228,
+      "slug": "misty-surge",
+      "displayName": "Misty Surge",
+      "shortEffect": "When this Pokémon enters battle, it changes the terrain to Misty Terrain."
+    },
+    {
+      "id": 229,
+      "slug": "grassy-surge",
+      "displayName": "Grassy Surge",
+      "shortEffect": "When this Pokémon enters battle, it changes the terrain to Grassy Terrain."
+    },
+    {
+      "id": 230,
+      "slug": "full-metal-body",
+      "displayName": "Full Metal Body",
+      "shortEffect": "Other Pokémon cannot lower this Pokémon's stats."
+    },
+    {
+      "id": 231,
+      "slug": "shadow-shield",
+      "displayName": "Shadow Shield",
+      "shortEffect": "When this Pokémon has full HP, regular damage from moves is halved."
+    },
+    {
+      "id": 232,
+      "slug": "prism-armor",
+      "displayName": "Prism Armor",
+      "shortEffect": "Reduces super-effective damage to 0.75×."
+    },
+    {
+      "id": 233,
+      "slug": "neuroforce",
+      "displayName": "Neuroforce",
+      "shortEffect": "Increases super-effective damage dealt to 1.25×."
+    },
+    {
+      "id": 234,
+      "slug": "intrepid-sword",
+      "displayName": "Intrepid Sword",
+      "shortEffect": "Boosts Attack in battle."
+    },
+    {
+      "id": 235,
+      "slug": "dauntless-shield",
+      "displayName": "Dauntless Shield",
+      "shortEffect": "Boosts Defense in battle."
+    },
+    {
+      "id": 236,
+      "slug": "libero",
+      "displayName": "Libero",
+      "shortEffect": "Libero changes the Pokémon's type to that of its previously used attack."
+    },
+    {
+      "id": 237,
+      "slug": "ball-fetch",
+      "displayName": "Ball Fetch",
+      "shortEffect": "If the Pokémon is not holding an item, it will fetch the Poké Ball from the first failed throw of the battle."
+    },
+    {
+      "id": 238,
+      "slug": "cotton-down",
+      "displayName": "Cotton Down",
+      "shortEffect": "When Ignores moves and abilities that draw in moves."
+    },
+    {
+      "id": 239,
+      "slug": "propeller-tail",
+      "displayName": "Propeller Tail",
+      "shortEffect": "Ignores moves and abilities that draw in moves."
+    },
+    {
+      "id": 240,
+      "slug": "mirror-armor",
+      "displayName": "Mirror Armor",
+      "shortEffect": "Reflects any stat-lowering effects."
+    },
+    {
+      "id": 241,
+      "slug": "gulp-missile",
+      "displayName": "Gulp Missile",
+      "shortEffect": "If a Cramorant with Gulp Missile uses Surf or Dive, it catches prey and changes its form depending on its remaining HP."
+    },
+    {
+      "id": 242,
+      "slug": "stalwart",
+      "displayName": "Stalwart",
+      "shortEffect": "Ignores moves and abilities that draw in moves."
+    },
+    {
+      "id": 243,
+      "slug": "steam-engine",
+      "displayName": "Steam Engine",
+      "shortEffect": "Boosts the Speed stat drastically when the Pokémon is hit by a Fire- or Water-type move."
+    },
+    {
+      "id": 244,
+      "slug": "punk-rock",
+      "displayName": "Punk Rock",
+      "shortEffect": "Boosts sound-based moves and halves damage from the same moves."
+    },
+    {
+      "id": 245,
+      "slug": "sand-spit",
+      "displayName": "Sand Spit",
+      "shortEffect": "Creates a sandstorm when hit by an attack."
+    },
+    {
+      "id": 246,
+      "slug": "ice-scales",
+      "displayName": "Ice Scales",
+      "shortEffect": "Halves damage from Special moves."
+    },
+    {
+      "id": 247,
+      "slug": "ripen",
+      "displayName": "Ripen",
+      "shortEffect": "Doubles the effect of berries."
+    },
+    {
+      "id": 248,
+      "slug": "ice-face",
+      "displayName": "Ice Face",
+      "shortEffect": "The Pokémon’s ice head can take a physical attack as a substitute, but the attack also changes the Pokémon’s appearance. The ice will be restored when it snows."
+    },
+    {
+      "id": 249,
+      "slug": "power-spot",
+      "displayName": "Power Spot",
+      "shortEffect": "Just being next to the Pokémon powers up moves."
+    },
+    {
+      "id": 250,
+      "slug": "mimicry",
+      "displayName": "Mimicry",
+      "shortEffect": "Changes type depending on the terrain."
+    },
+    {
+      "id": 251,
+      "slug": "screen-cleaner",
+      "displayName": "Screen Cleaner",
+      "shortEffect": "Nullifies effects of Light Screen, Reflect, and Aurora Veil."
+    },
+    {
+      "id": 252,
+      "slug": "steely-spirit",
+      "displayName": "Steely Spirit",
+      "shortEffect": "Powers up ally Pokémon's Steel-type moves."
+    },
+    {
+      "id": 253,
+      "slug": "perish-body",
+      "displayName": "Perish Body",
+      "shortEffect": "When hit by a move that makes direct contact, the Pokémon and the attacker will faint after three turns unless they switch out of battle."
+    },
+    {
+      "id": 254,
+      "slug": "wandering-spirit",
+      "displayName": "Wandering Spirit",
+      "shortEffect": "Swaps abilities with opponents on contact."
+    },
+    {
+      "id": 255,
+      "slug": "gorilla-tactics",
+      "displayName": "Gorilla Tactics",
+      "shortEffect": "Boosts the Pokémon's Attack stat but only allows the use of the first selected move."
+    },
+    {
+      "id": 256,
+      "slug": "neutralizing-gas",
+      "displayName": "Neutralizing Gas",
+      "shortEffect": "Neutralizes abilities of all Pokémon in battle."
+    },
+    {
+      "id": 257,
+      "slug": "pastel-veil",
+      "displayName": "Pastel Veil",
+      "shortEffect": "Prevents the Pokémon and its allies from being poisoned."
+    },
+    {
+      "id": 258,
+      "slug": "hunger-switch",
+      "displayName": "Hunger Switch",
+      "shortEffect": "Causes Morpeko to change its form each turn, alternating between Full Belly Mode and Hangry Mode"
+    },
+    {
+      "id": 259,
+      "slug": "quick-draw",
+      "displayName": "Quick Draw",
+      "shortEffect": "Enables the Pokémon to move first occasionally."
+    },
+    {
+      "id": 260,
+      "slug": "unseen-fist",
+      "displayName": "Unseen Fist",
+      "shortEffect": "Contact moves can strike through Protect/Detect."
+    },
+    {
+      "id": 261,
+      "slug": "curious-medicine",
+      "displayName": "Curious Medicine",
+      "shortEffect": "Resets all stat changes upon entering battlefield."
+    },
+    {
+      "id": 262,
+      "slug": "transistor",
+      "displayName": "Transistor",
+      "shortEffect": "Powers up Electric-type moves."
+    },
+    {
+      "id": 263,
+      "slug": "dragons-maw",
+      "displayName": "Dragon’s Maw",
+      "shortEffect": "Powers up Dragon-type moves."
+    },
+    {
+      "id": 264,
+      "slug": "chilling-neigh",
+      "displayName": "Chilling Neigh",
+      "shortEffect": "Boosts Attack after knocking out a Pokémon."
+    },
+    {
+      "id": 265,
+      "slug": "grim-neigh",
+      "displayName": "Grim Neigh",
+      "shortEffect": "Boosts Special Attack after knocking out a Pokémon."
+    },
+    {
+      "id": 266,
+      "slug": "as-one-glastrier",
+      "displayName": "As One",
+      "shortEffect": "Combines the effects of Unnerve and Chilling Neigh."
+    },
+    {
+      "id": 267,
+      "slug": "as-one-spectrier",
+      "displayName": "As One",
+      "shortEffect": "Combines the effects of Unnerve and Grim Neigh."
+    },
+    {
+      "id": 268,
+      "slug": "lingering-aroma",
+      "displayName": "Lingering Aroma",
+      "shortEffect": "Contact changes the attacker's Ability to Lingering Aroma."
+    },
+    {
+      "id": 269,
+      "slug": "seed-sower",
+      "displayName": "Seed Sower",
+      "shortEffect": "Turns the ground into Grassy Terrain when the Pokémon is hit by an attack."
+    },
+    {
+      "id": 270,
+      "slug": "thermal-exchange",
+      "displayName": "Thermal Exchange",
+      "shortEffect": "Raises Attack when hit by a Fire-type move. Cannot be burned."
+    },
+    {
+      "id": 271,
+      "slug": "anger-shell",
+      "displayName": "Anger Shell",
+      "shortEffect": "When the Pokémon's HP drops below half, Anger Shell lowers its Defense and Special Defense but its Attack, Special Attack and Speed are raised."
+    },
+    {
+      "id": 272,
+      "slug": "purifying-salt",
+      "displayName": "Purifying Salt",
+      "shortEffect": "Protects from status conditions and halves damage from Ghost-type moves."
+    },
+    {
+      "id": 273,
+      "slug": "well-baked-body",
+      "displayName": "Well-Baked Body",
+      "shortEffect": "Immune to Fire-type moves, and Defense is sharply boosted."
+    },
+    {
+      "id": 274,
+      "slug": "wind-rider",
+      "displayName": "Wind Rider",
+      "shortEffect": "Gives immunity to wind moves, and causes the Pokémon's Attack to increase by one stage when hit by one."
+    },
+    {
+      "id": 275,
+      "slug": "guard-dog",
+      "displayName": "Guard Dog",
+      "shortEffect": "Boosts Attack if intimidated, and prevents being forced to switch out."
+    },
+    {
+      "id": 276,
+      "slug": "rocky-payload",
+      "displayName": "Rocky Payload",
+      "shortEffect": "Powers up Rock-type moves."
+    },
+    {
+      "id": 277,
+      "slug": "wind-power",
+      "displayName": "Wind Power",
+      "shortEffect": "When hit by a wind move, the power of the next Electric-type move it uses is doubled."
+    },
+    {
+      "id": 278,
+      "slug": "zero-to-hero",
+      "displayName": "Zero to Hero",
+      "shortEffect": "Transforms into its Hero Form when switching out."
+    },
+    {
+      "id": 279,
+      "slug": "commander",
+      "displayName": "Commander",
+      "shortEffect": "Goes inside the mouth of an ally Dondozo if one is on the field."
+    },
+    {
+      "id": 280,
+      "slug": "electromorphosis",
+      "displayName": "Electromorphosis",
+      "shortEffect": "When hit by an attack, the power of the next Electric-type move it uses is doubled."
+    },
+    {
+      "id": 281,
+      "slug": "protosynthesis",
+      "displayName": "Protosynthesis",
+      "shortEffect": "Raises highest stat in harsh sunlight, or if holding Booster Energy."
+    },
+    {
+      "id": 282,
+      "slug": "quark-drive",
+      "displayName": "Quark Drive",
+      "shortEffect": "Raises highest stat on Electric Terrain, or if holding Booster Energy."
+    },
+    {
+      "id": 283,
+      "slug": "good-as-gold",
+      "displayName": "Good as Gold",
+      "shortEffect": "Gives immunity to status moves."
+    },
+    {
+      "id": 284,
+      "slug": "vessel-of-ruin",
+      "displayName": "Vessel of Ruin",
+      "shortEffect": "Lowers Special Attack of all Pokémon except itself."
+    },
+    {
+      "id": 285,
+      "slug": "sword-of-ruin",
+      "displayName": "Sword of Ruin",
+      "shortEffect": "Lowers Defense of all Pokémon except itself."
+    },
+    {
+      "id": 286,
+      "slug": "tablets-of-ruin",
+      "displayName": "Tablets of Ruin",
+      "shortEffect": "Lowers Attack of all Pokémon except itself."
+    },
+    {
+      "id": 287,
+      "slug": "beads-of-ruin",
+      "displayName": "Beads of Ruin",
+      "shortEffect": "Lowers Special Defense of all Pokémon except itself."
+    },
+    {
+      "id": 288,
+      "slug": "orichalcum-pulse",
+      "displayName": "Orichalcum Pulse",
+      "shortEffect": "Turns the sunlight harsh when entering battle, and boosts Attack while active."
+    },
+    {
+      "id": 289,
+      "slug": "hadron-engine",
+      "displayName": "Hadron Engine",
+      "shortEffect": "Creates an Electric Terrain when entering battle, and boosts Special Attack while active."
+    },
+    {
+      "id": 290,
+      "slug": "opportunist",
+      "displayName": "Opportunist",
+      "shortEffect": "Copies stat boosts by the opponent."
+    },
+    {
+      "id": 291,
+      "slug": "cud-chew",
+      "displayName": "Cud Chew",
+      "shortEffect": "Causes the Pokémon to reuse an already consumed Berry at the end of the next turn."
+    },
+    {
+      "id": 292,
+      "slug": "sharpness",
+      "displayName": "Sharpness",
+      "shortEffect": "Powers up slicing moves."
+    },
+    {
+      "id": 293,
+      "slug": "supreme-overlord",
+      "displayName": "Supreme Overlord",
+      "shortEffect": "Attack and Special Attack are boosted for each party Pokémon that has been defeated."
+    },
+    {
+      "id": 294,
+      "slug": "costar",
+      "displayName": "Costar",
+      "shortEffect": "Copies ally's stat changes on entering battle."
+    },
+    {
+      "id": 295,
+      "slug": "toxic-debris",
+      "displayName": "Toxic Debris",
+      "shortEffect": "Scatters poison spikes at the feet of the opposing team when the Pokémon takes damage from physical moves."
+    },
+    {
+      "id": 296,
+      "slug": "armor-tail",
+      "displayName": "Armor Tail",
+      "shortEffect": "Prevents the opponent from using any moves that have priority, such as Quick Attack."
+    },
+    {
+      "id": 297,
+      "slug": "earth-eater",
+      "displayName": "Earth Eater",
+      "shortEffect": "Restores HP when hit by a Ground-type move."
+    },
+    {
+      "id": 298,
+      "slug": "mycelium-might",
+      "displayName": "Mycelium Might",
+      "shortEffect": "Status moves go last, but are not affected by the opponent's ability."
+    },
+    {
+      "id": 299,
+      "slug": "minds-eye",
+      "displayName": "Mind’s Eye",
+      "shortEffect": "The Pokémon ignores changes to opponents' evasiveness, its accuracy can't be lowered, and it can hit Ghost types with Normal- and Fighting-type moves."
+    },
+    {
+      "id": 300,
+      "slug": "supersweet-syrup",
+      "displayName": "Supersweet Syrup",
+      "shortEffect": "Once per battle, when a Pokémon with Supersweet Syrup enters the battle, it lowers the evasion stat of all adjacent opponents by one stage."
+    },
+    {
+      "id": 301,
+      "slug": "hospitality",
+      "displayName": "Hospitality",
+      "shortEffect": "When a Pokémon with Hospitality enters a battle, it restores HP for an ally by 25%."
+    },
+    {
+      "id": 302,
+      "slug": "toxic-chain",
+      "displayName": "Toxic Chain",
+      "shortEffect": "May cause bad poisoning when the Pokémon hits an opponent with a move."
+    },
+    {
+      "id": 303,
+      "slug": "embody-aspect",
+      "displayName": "Embody Aspect",
+      "shortEffect": "Embody Aspect boosts a particular stat, depending on the form of a Terastallized Ogerpon"
+    },
+    {
+      "id": 304,
+      "slug": "tera-shift",
+      "displayName": "Tera Shift",
+      "shortEffect": "When Terapagos enters the battle, it turns into its Terastal Form until the end of the battle."
+    },
+    {
+      "id": 305,
+      "slug": "tera-shell",
+      "displayName": "Tera Shell",
+      "shortEffect": "All damage-dealing moves that hit the Pokémon when its HP is full will not be very effective."
+    },
+    {
+      "id": 306,
+      "slug": "teraform-zero",
+      "displayName": "Teraform Zero",
+      "shortEffect": "As soon as Terapagos assumes its Stellar Form, it will immediately neutralize weather and terrain effects."
+    },
+    {
+      "id": 307,
+      "slug": "poison-puppeteer",
+      "displayName": "Poison Puppeteer",
+      "shortEffect": "Pokémon poisoned by Pecharunt's moves will also become confused."
+    },
+    {
+      "id": 308,
+      "slug": "piercing-drill",
+      "displayName": "Piercing Drill",
+      "shortEffect": "When the Pokémon uses contact moves, it can hit even targets that are protecting themselves."
+    },
+    {
+      "id": 309,
+      "slug": "dragonize",
+      "displayName": "Dragonize",
+      "shortEffect": "The Pokémon's Normal-type moves become Dragon-type moves and their power is boosted by 20%."
+    },
+    {
+      "id": 310,
+      "slug": "mega-sol",
+      "displayName": "Mega Sol",
+      "shortEffect": "The Pokémon can use its moves as if the weather were harsh sunlight."
+    },
+    {
+      "id": 311,
+      "slug": "spicy-spray",
+      "displayName": "Spicy Spray",
+      "shortEffect": "When the Pokémon takes damage from a move, it burns the attacker."
+    },
+    {
+      "id": 312,
+      "slug": "eelevate",
+      "displayName": "Eelevate",
+      "shortEffect": "The Pokémon floats off the ground, making it immune to Ground-type moves, as well as the Spikes, Toxic Spikes, and Sticky Web statuses. When the Pokémon knocks out a target with an attack, its highest stat is boosted by 1 stage."
+    },
+    {
+      "id": 313,
+      "slug": "fire-mane",
+      "displayName": "Fire Mane",
+      "shortEffect": "Boosts the power of the Pokémon's Fire-type moves by 50%."
+    },
+    {
+      "id": 314,
+      "slug": "aura-guard",
+      "displayName": "Aura Guard",
+      "shortEffect": "A Pokémon with Aura Guard takes half damage from moves that make contact."
+    },
+    {
+      "id": 315,
+      "slug": "special-order",
+      "displayName": "Special Order",
+      "shortEffect": "When the Pokémon enters a battle, its Sp. Atk stat is boosted by 1 stage."
     }
   ]
 }
