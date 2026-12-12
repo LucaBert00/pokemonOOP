@@ -53,8 +53,9 @@ class AbilityRegistryTest
     void everyCatalogAbilityKeyResolvesToNonNullAbility()
     {
         List<AbilityEntry> entries = Catalog.loadAbilitiesFromClasspath();
-        assertEquals(15, entries.size(), "Bundled abilities.json should contain 15 starter abilities");
-        assertEquals(15, AbilityRegistry.keys().size());
+        assertTrue(entries.size() >= 300,
+            "Bundled abilities.json should contain the full main-series ability catalog, got " + entries.size());
+        assertEquals(entries.size(), AbilityRegistry.keys().size());
 
         for (AbilityEntry entry : entries)
         {

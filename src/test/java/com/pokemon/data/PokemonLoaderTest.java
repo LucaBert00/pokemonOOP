@@ -66,24 +66,25 @@ class PokemonLoaderTest
     void allLoadedSpeciesInitializeCurrentHpEqualToScaledMaxHpAndAuthenticPp()
     {
         Catalog catalog = Catalog.loadFromClasspath();
-        List<Battler> roster = PokemonLoader.loadAll();
+        List<Battler> roster = PokemonLoader.loadAll(catalog);
 
         assertEquals(catalog.getPokemon().size(), roster.size(),
             "Loaded roster size must match pokemon.json entry count");
-        assertEquals(16, roster.size(), "Bundled starter snapshot must contain all 16 Fase 4 starters");
+        assertTrue(roster.size() >= 1000,
+            "Bundled snapshot must contain the full Pokédex (>= 1000 species), got " + roster.size());
 
         for (Battler battler : roster)
         {
             assertEquals(50, battler.getLevel());
             assertTrue(battler.getMaxHp() > 60,
-                () -> battler.getName() + " maxHp should be scaled above base + 60, got " + battler.getMaxHp());
+                () -> battler.getName() + " maxHp should be scaled above 60, got " + battler.getMaxHp());
             assertEquals(battler.getMaxHp(), battler.getCurrentHp(),
                 () -> battler.getName() + " currentHp should equal maxHp on load");
             for (int i = 0; i < battler.getMoves().size(); i++)
             {
                 int slot = i;
-                assertTrue(battler.getMaxPp(slot) >= 5,
-                    () -> battler.getName() + " move slot " + slot + " should use authentic catalog PP");
+                assertTrue(battler.getMaxPp(slot) >= 1,
+                    () -> battler.getName() + " move slot " + slot + " should have authentic catalog PP >= 1");
                 assertEquals(battler.getMaxPp(i), battler.getCurrentPp(i));
             }
         }
@@ -105,7 +106,7 @@ class PokemonLoaderTest
     }
 
     @Test
-    void everyRegisteredMoveIsReachableFromBundledCatalog()
+    void everyFase4CuratedMoveIsReachableFromBundledCatalog()
     {
         Set<IMove> reachable = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Battler battler : PokemonLoader.loadAll())
@@ -113,15 +114,19 @@ class PokemonLoaderTest
             reachable.addAll(battler.getMoves());
         }
 
-        List<String> missingKeys = MoveRegistry.keys().stream()
-            // struggle is the exhausted-moveset fallback and never occupies a catalog slot.
-            .filter(key -> !key.equals("struggle"))
+        // struggle is the exhausted-PP fallback; weather-only additions (rain-dance/sandstorm/hail/snowscape)
+        // are curated compiler overrides rather than Fase 4 starter-only slots.
+        Set<String> excludedFromReachability = Set.of(
+            "struggle", "rain-dance", "sandstorm", "hail", "snowscape"
+        );
+        List<String> missingKeys = MoveRegistry.curatedKeys().stream()
+            .filter(key -> !excludedFromReachability.contains(key))
             .filter(key -> !reachable.contains(MoveRegistry.get(key)))
             .sorted()
             .toList();
 
         assertTrue(missingKeys.isEmpty(),
-            () -> "Registered moves missing from data/pokemon.json: " + missingKeys);
+            () -> "Curated Fase 4 moves missing from data/pokemon.json: " + missingKeys);
     }
 
     @Test
