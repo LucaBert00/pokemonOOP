@@ -45,6 +45,12 @@ public class PokemonLoader
         return roster;
     }
 
+    /** Converts a normalized {@link PokemonEntry} into a Level-50 {@link Battler} using default registries. */
+    public static Battler toBattler(PokemonEntry entry, Catalog catalog)
+    {
+        return toBattler(entry, catalog, MoveRegistry::get, AbilityRegistry::resolve);
+    }
+
     /** Converts a normalized {@link PokemonEntry} into a Level-50 {@link Battler} using authentic catalog PP. */
     public static Battler toBattler(
         PokemonEntry entry,
