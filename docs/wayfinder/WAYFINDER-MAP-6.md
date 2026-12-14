@@ -1,0 +1,41 @@
+# [Wayfinder Map] Fase 6 — Complete Core Combat Mechanics, Move Queue & Declarative Ability Hooks
+
+**Canonical Tracker Issue:** [Wayfinder Map — Fase 6 (#50)](https://github.com/LucaBert00/pokemonOOP/issues/50)
+
+## Destination
+
+Upgrade `pokemonOOP` into a complete, deterministic, canonical single-battle combat engine featuring full 7-stat stages (`-6..+6`), Critical Hit & Flinch mechanics, Burn physical halving, canonical status type-immunities, clean damage attribution, complete 5-turn Weather rules, Okhravi's declarative `PendingAction` Move Queue (`Charge`/`Recharge`/`Semi-Invulnerable`), a holder-aware `Ability` hook architecture activating 100% of Fase 6-compatible catalog abilities (with HUD/roster display), and expanded `MoveCompiler` coverage — without altering any of the six `com.pokemon.api` interfaces.
+
+## Ticket Graph
+
+| ID | Type | Ticket | Blocked By |
+|---|---|---|---|
+| **F6-01** | `wayfinder:research` | [Audit Fase 6 Move Coverage, 315-Ability Classification & Test Collision Map (#51)](https://github.com/LucaBert00/pokemonOOP/issues/51) | **None (Frontier)** |
+| **F6-02** | `wayfinder:grilling` | [Lock Fase 6 Combat Pipeline, Move Queue & Ability Hook Contracts (ADR-0004 & ADR-0005) (#52)](https://github.com/LucaBert00/pokemonOOP/issues/52) | #51 |
+| **F6-03** | `wayfinder:task` | [Harden Engine Collisions, Damage Attribution & Status Type-Immunities (#53)](https://github.com/LucaBert00/pokemonOOP/issues/53) | #52 |
+| **F6-04** | `wayfinder:task` | [Implement Full 7-Stat Stage System (ATK/DEF/SPA/SPD/SPE/ACC/EVA) & StatStageChange DSL (#54)](https://github.com/LucaBert00/pokemonOOP/issues/54) | #53 |
+| **F6-05** | `wayfinder:task` | [Implement Complete Critical Hit & Flinch Mechanics (#55)](https://github.com/LucaBert00/pokemonOOP/issues/55) | #54 |
+| **F6-06** | `wayfinder:task` | [Complete Canonical Weather Rules (Duration, Chip, Damage, Stat, Accuracy & Heal Modifiers) (#56)](https://github.com/LucaBert00/pokemonOOP/issues/56) | #54 |
+| **F6-07** | `wayfinder:task` | [Build Declarative Move Queue & Multi-Turn Moves (Charge, Recharge, Semi-Invulnerable) (#57)](https://github.com/LucaBert00/pokemonOOP/issues/57) | #55, #56 |
+| **F6-08** | `wayfinder:task` | [Refactor Ability to Holder-Aware Hook Architecture, Core Families & CLI Display (#58)](https://github.com/LucaBert00/pokemonOOP/issues/58) | #55, #56 |
+| **F6-09** | `wayfinder:task` | [Wire Complete Fase 6-Compatible Ability Catalog Coverage (abilities.json) (#59)](https://github.com/LucaBert00/pokemonOOP/issues/59) | #58 |
+| **F6-10** | `wayfinder:task` | [Expand MoveCompiler for 7-Stat Stages, Crits, Flinch & Multi-Turn Moves (#60)](https://github.com/LucaBert00/pokemonOOP/issues/60) | #54, #55, #56, #57 |
+| **F6-11** | `wayfinder:task` | [Fase 6 Cross-Feature Integration Suite & Doc/Map Closure (#61)](https://github.com/LucaBert00/pokemonOOP/issues/61) | #59, #60 |
+
+## Decisions so far
+
+*(Empty — populated as child tickets resolve.)*
+
+## Not yet specified
+
+- Exact Fase 6-compatible vs. Fase 7+-blocked ability partition across all 315 entries in `abilities.json` (resolved in #51).
+- Contact-move classification rule under `schemaVersion: 1` (settled in `ADR-0005` / #52).
+- `HAIL` vs. `SNOW` weather enum split (settled in `ADR-0004` / #52).
+- Curated `unique` variable/fixed-damage move list to pair with `MoveCompiler` unlocks in #60.
+
+## Out of scope
+
+- Abilities requiring Held Items, Terrains, Volatiles (`Cursed Body`, `Illusion`), Battle Form Changes (`Stance Change`, `Disguise`), or Doubles/Ally targeting.
+- Multi-turn volatile statuses (`confusion`, `leech-seed`, trapping, `protect`, `substitute`, `encore`, `disable`).
+- Field/side conditions (entry hazards, screens, terrains, `Trick Room`).
+- Alternate mechanical `Form`s (`id >= 10001`, per `ADR-0002`), 3v3–6v6 parties, voluntary CPU switching AI, and retiring `curated-overrides.json`.
