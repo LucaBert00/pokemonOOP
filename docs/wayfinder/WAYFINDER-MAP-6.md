@@ -25,12 +25,11 @@ Upgrade `pokemonOOP` into a complete, deterministic, canonical single-battle com
 ## Decisions so far
 
 - [Audit Fase 6 Move Coverage, 315-Ability Classification & Test Collision Map (#51)](https://github.com/LucaBert00/pokemonOOP/issues/51): Published primary-source audit in [docs/research/fase-6-mechanics-and-ability-audit.md](../research/fase-6-mechanics-and-ability-audit.md) (**212 Fase 6 Active / 103 Fase 7+ Passive** abilities; **100** `MoveCompiler` unlocks as-is and **241** with the hyphen/plus category-label fix across all **920** moves; **Option B** static `MoveFlags` recommended for ADR-0005; **17** impacted JUnit 5 test classes mapped; live category-label mismatch blocks **175** catalog rows / 4 compiler handlers).
+- [Lock Fase 6 Combat Pipeline, Move Queue & Ability Hook Contracts (ADR-0004 & ADR-0005)](https://github.com/LucaBert00/pokemonOOP/issues/52): Locked ADR-0004 (7-stat stages, Gen VII–IX crits & RNG order, Burn penalty, status immunities, opponent-only `LastDamageDealt`, unified Gen IX `Weather.SNOW` 5-turn rules, `PendingAction` Move Queue, dual `+`/`-` `MoveCompiler` categories), ADR-0005 (holder-aware `Ability.Builder`, `Mold Breaker` bypass, static `MoveFlags` under `schemaVersion: 1`, 215 Active / 100 Passive abilities, CLI display), and 8 new `GLOSSARY.md` terms.
 
 ## Not yet specified
 
 - **Resolved in #51:** Exact Fase 6-compatible vs. Fase 7+-blocked ability partition across all 315 entries in `abilities.json` — **212 Fase 6 Active / 103 Fase 7+ Passive** (see [fase-6-mechanics-and-ability-audit.md](../research/fase-6-mechanics-and-ability-audit.md)).
-- Contact-move classification rule under `schemaVersion: 1` (settled in `ADR-0005` / #52).
-- `HAIL` vs. `SNOW` weather enum split (settled in `ADR-0004` / #52).
 - Curated `unique` variable/fixed-damage move list to pair with `MoveCompiler` unlocks in #60.
 
 ## Out of scope

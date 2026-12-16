@@ -219,6 +219,12 @@ Add a `PokemonEntry` object to `src/main/resources/data/pokemon.json` (or regene
 - **Domain vocabulary:** [GLOSSARY.md](GLOSSARY.md) — Canonical living domain language (`Species`, `Form`, `Cosmetic Form`, `Catalog`, `Snapshot`, `Cache`, `Active Ability`, `Passive Ability`, `Curated Move`, `Compiled Move`, `Unsupported Move`).
 - **Fase 6 audit (`#51`):** [docs/research/fase-6-mechanics-and-ability-audit.md](docs/research/fase-6-mechanics-and-ability-audit.md) — Primary-source audit of all 920 moves and 315 abilities (**212 Fase 6 Active / 103 Fase 7+ Passive**), `MoveFlags` Option B recommendation for ADR-0005, and 17 impacted JUnit 5 test classes for `F6-03`–`F6-10`. Also records the live `moves.json` hyphenated-category (`damage-ailment`, `damage-lower`, `damage-raise`, `damage-heal`) vs. `MoveCompiler` plus-label mismatch (175 catalog rows currently unreachable).
 
+## Fase 6 Combat Pipeline & Ability Hook Contracts (ADR-0004 & ADR-0005)
+
+- **ADR-0004 (`docs/adr/0004-combat-pipeline-stat-stages-and-move-queue.md`):** Locks the 7-stat `[-6, +6]` stage model (retiring flat `AttackStatChange` in favor of `StatStageChange`), Gen VII–IX crits (`1.5x`, `Sniper 2.25x`, `1/24..1/1`) and canonical 7-step `Battle.Random` draw order, Burn `0.5x` physical penalty in `FormulaDamage`, status type-immunities inside status `IEffect`s, opponent-only `LastDamageDealt` (+ `lastDamageCategory`), faint-safe EOT order, unified Gen IX `Weather.SNOW` (retiring `Weather.HAIL`, 5-turn duration, `Cloud Nine`/`Air Lock` suppression), `PendingAction` Move Queue (`CHARGE`/`RECHARGE`/`SEMI_INVULNERABLE`), and dual-accept `+`/`-` category normalization in `MoveCompiler`.
+- **ADR-0005 (`docs/adr/0005-holder-aware-ability-hooks-and-move-flags.md`):** Extends ADR-0001 with immutable holder-aware `Ability` + `Ability.Builder` across 10 typed hook families, `Mold Breaker`/`Teravolt`/`Turboblaze` bypass (`ignorableByMoldBreaker`), static `com.pokemon.data.MoveFlags` registry under `schemaVersion: 1`, locked **215 Fase 6 Active / 100 Fase 7+ Passive** ability split (activating `soundproof`, `bulletproof`, and `damp`), and CLI ability display in `RosterSelector`, battle HUD, and hook logs.
+- **Domain Glossary (`GLOSSARY.md`):** Added `Ability Hook`, `Move Flag`, `Stat Stage`, `Effective Stat`, `Critical Hit`, `Flinch`, `Pending Action`, and `Weather Duration`.
+
 ## Reading order
 
 1. This file.
