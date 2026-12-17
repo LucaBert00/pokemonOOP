@@ -32,6 +32,7 @@ public class BattleEngine
     private final Scanner scanner;
     private final Random  random;
     private Weather weather = Weather.NONE;
+    private int weatherTurnsRemaining = 0;
 
     /** Active battlers, kept in sync with the parties after switches and replacements. */
     private Battler player;
@@ -77,6 +78,24 @@ public class BattleEngine
         cpu    = cpuParty.getActive();
     }
 
+    private void applyWeatherTo(Battle battle)
+    {
+        if (weather != Weather.NONE && weatherTurnsRemaining > 0)
+        {
+            battle.setWeather(weather, weatherTurnsRemaining);
+        }
+        else
+        {
+            battle.setWeather(Weather.NONE);
+        }
+    }
+
+    private void syncWeatherFrom(Battle battle)
+    {
+        weather               = battle.getWeather();
+        weatherTurnsRemaining = battle.getWeatherTurnsRemaining();
+    }
+
     // ── Public entry point ────────────────────────────────────────────────────
     public void run()
     {
@@ -86,12 +105,12 @@ public class BattleEngine
         printDivider('=', 56);
 
         Battle startBattle = new Battle(playerParty, cpuParty, random);
-        startBattle.setWeather(weather);
+        applyWeatherTo(startBattle);
         for (Battler entrant : inEntryOrder(player, cpu))
         {
             fireEntry(startBattle, entrant);
         }
-        weather = startBattle.getWeather();
+        syncWeatherFrom(startBattle);
 
         int turnNumber = 1;
 
@@ -109,7 +128,7 @@ public class BattleEngine
             {
                 // Switches resolve before any move; the opponent still acts this round.
                 battle = new Battle(playerParty, cpuParty, random);
-                battle.setWeather(weather);
+                applyWeatherTo(battle);
                 System.out.println();
                 System.out.println("  " + player.getName() + ", come back!");
                 battle.switchAttacker(playerAction.switchIndex());
@@ -130,7 +149,7 @@ public class BattleEngine
                 battle = new Battle(playerFirst ? playerParty : cpuParty,
                                     playerFirst ? cpuParty : playerParty,
                                     random);
-                battle.setWeather(weather);
+                applyWeatherTo(battle);
 
                 executeHalfTurn(battle, plan.firstMove());
 
@@ -148,10 +167,10 @@ public class BattleEngine
             // Residual damage ticks only while the battle is undecided; a KO ends the round.
             if (!playerParty.isDefeated() && !cpuParty.isDefeated())
             {
-                applyEndOfRoundDamage();
+                applyEndOfRoundDamage(battle);
             }
 
-            weather = battle.getWeather();
+            syncWeatherFrom(battle);
             resolveFaints();
             printStatus();
             turnNumber++;
@@ -272,12 +291,12 @@ public class BattleEngine
                 ? inEntryOrder(entrants.get(0), entrants.get(1))
                 : entrants;
             Battle replacementBattle = new Battle(playerParty, cpuParty, random);
-            replacementBattle.setWeather(weather);
+            applyWeatherTo(replacementBattle);
             for (Battler entrant : ordered)
             {
                 fireEntry(replacementBattle, entrant);
             }
-            weather = replacementBattle.getWeather();
+            syncWeatherFrom(replacementBattle);
         }
     }
 
@@ -345,23 +364,64 @@ public class BattleEngine
         }
     }
 
-    // ── End-of-round residual status damage ───────────────────────────────────
-    private void applyEndOfRoundDamage()
+    // ── End-of-round weather chip, weather expiry, and status residual (ADR-0004 §3) ──
+    private void applyEndOfRoundDamage(Battle battle)
     {
-        List<Battler> tickers = new ArrayList<>();
+        // 1a. Weather residual chip (uses effective weather; suppressed by Cloud Nine / Air Lock)
+        Weather effectiveWeather = battle.getEffectiveWeather();
+        if (effectiveWeather != Weather.NONE)
+        {
+            List<Battler> weatherTickers = new ArrayList<>(2);
+            for (Battler active : List.of(player, cpu))
+            {
+                if (!active.isFainted() && effectiveWeather.dealsChipDamage(active))
+                {
+                    weatherTickers.add(active);
+                }
+            }
+            if (weatherTickers.size() == 2)
+            {
+                weatherTickers = inEntryOrder(weatherTickers.get(0), weatherTickers.get(1));
+            }
+            for (Battler ticker : weatherTickers)
+            {
+                if (playerParty.isDefeated() || cpuParty.isDefeated())
+                {
+                    return;
+                }
+                int dmg = Math.max(1, ticker.getMaxHp() / 16);
+                ticker.takeDamage(dmg);
+                System.out.println("  " + effectiveWeather.chipMessage(ticker, dmg));
+            }
+        }
+
+        // 1b. Weather duration countdown & expiry (always ticks even if suppressed)
+        Weather expired = battle.tickWeather();
+        if (expired != Weather.NONE)
+        {
+            System.out.println("  " + expired.expiryMessage());
+        }
+
+        if (playerParty.isDefeated() || cpuParty.isDefeated())
+        {
+            return;
+        }
+
+        // 2. Major status residual (Burn, Poison, Toxic)
+        List<Battler> statusTickers = new ArrayList<>(2);
         for (Battler active : List.of(player, cpu))
         {
             if (!active.isFainted()
                 && (active.isBurned() || active.isPoisoned() || active.isBadlyPoisoned()))
             {
-                tickers.add(active);
+                statusTickers.add(active);
             }
         }
-        if (tickers.size() == 2)
+        if (statusTickers.size() == 2)
         {
-            tickers = inEntryOrder(tickers.get(0), tickers.get(1));
+            statusTickers = inEntryOrder(statusTickers.get(0), statusTickers.get(1));
         }
-        for (Battler ticker : tickers)
+        for (Battler ticker : statusTickers)
         {
             if (playerParty.isDefeated() || cpuParty.isDefeated())
             {
@@ -545,7 +605,8 @@ public class BattleEngine
                 cpu.getName(), cpu.hpBar(), statusTag(cpu));
         if (weather != Weather.NONE)
         {
-            System.out.println("  Weather: " + weather.name());
+            System.out.println("  Weather: " + weather.name()
+                + " (" + weatherTurnsRemaining + (weatherTurnsRemaining == 1 ? " turn" : " turns") + " left)");
         }
         if (playerParty.getMembers().size() > 1 || cpuParty.getMembers().size() > 1)
         {
