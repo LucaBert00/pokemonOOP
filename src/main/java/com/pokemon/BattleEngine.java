@@ -326,13 +326,26 @@ public class BattleEngine
     // ── End-of-round residual status damage ───────────────────────────────────
     private void applyEndOfRoundDamage()
     {
-        if (!player.isFainted())
+        List<Battler> tickers = new ArrayList<>();
+        for (Battler active : List.of(player, cpu))
         {
-            applyResidualDamage(player);
+            if (!active.isFainted()
+                && (active.isBurned() || active.isPoisoned() || active.isBadlyPoisoned()))
+            {
+                tickers.add(active);
+            }
         }
-        if (!cpu.isFainted())
+        if (tickers.size() == 2)
         {
-            applyResidualDamage(cpu);
+            tickers = inEntryOrder(tickers.get(0), tickers.get(1));
+        }
+        for (Battler ticker : tickers)
+        {
+            if (playerParty.isDefeated() || cpuParty.isDefeated())
+            {
+                return;
+            }
+            applyResidualDamage(ticker);
         }
     }
 

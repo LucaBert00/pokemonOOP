@@ -74,7 +74,7 @@ class ResidualDamageTest
     @Test
     void burnedBattlerAt160MaxHpLoses10HpPerRoundAndFaintsOn16thTick()
     {
-        Battler burnedPlayer = battler("Charmeleon", Element.FIRE, 160, 80, List.of(idleMove()));
+        Battler burnedPlayer = battler("Charmeleon", Element.NORMAL, 160, 80, List.of(idleMove()));
         Battler healthyCpu = battler("Blastoise", Element.WATER, 500, 70, List.of(idleMove()));
 
         new Burn(new Defender()).apply(new Battle(healthyCpu, burnedPlayer, 42L));
@@ -140,8 +140,8 @@ class ResidualDamageTest
     {
         // Seed 1L: pickCpuMove with 1 move consumes 1 LCG step (s1), then Probability<>(0.25).check(battle)
         // draws nextDouble() from s2/s3 = 0.10047... < 0.25, triggering full paralysis on Round 1.
-        Battler paralyzedPlayer = battler("Pikachu", Element.ELECTRIC, 200, 120, List.of(idleMove(), knockoutMove()));
-        Battler burnedCpu = battler("Arcanine", Element.FIRE, 160, 80, List.of(idleMove()));
+        Battler paralyzedPlayer = battler("Pikachu", Element.NORMAL, 200, 120, List.of(idleMove(), knockoutMove()));
+        Battler burnedCpu = battler("Arcanine", Element.NORMAL, 160, 80, List.of(idleMove()));
 
         new com.pokemon.effects.Paralysis(new Defender()).apply(new Battle(burnedCpu, paralyzedPlayer, 1L));
         new Burn(new Defender()).apply(new Battle(paralyzedPlayer, burnedCpu, 1L));

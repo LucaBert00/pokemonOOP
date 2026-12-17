@@ -102,6 +102,7 @@ public final class Party
         {
             throw new IllegalArgumentException(members.get(index).getName() + " has fainted");
         }
+        members.get(activeIndex).resetTransientStateOnSwitchOut();
         activeIndex = index;
     }
 
@@ -120,6 +121,7 @@ public final class Party
         {
             if (i != activeIndex && !members.get(i).isFainted())
             {
+                members.get(activeIndex).resetTransientStateOnSwitchOut();
                 activeIndex = i;
                 return members.get(i);
             }

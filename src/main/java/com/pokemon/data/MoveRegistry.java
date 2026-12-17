@@ -110,7 +110,10 @@ public class MoveRegistry
 
         // 6. Thunder Wave  (Chapter 32) — full decorator chain
         curated.put("thunder-wave", new WithApplicability(
-            new Not<>(new HasElement(Element.GROUND)),
+            new And<>(
+                new Not<>(new HasElement(Element.GROUND)),
+                new Not<>(new HasElement(Element.ELECTRIC))
+            ),
             new WithPrecondition(
                 new Not<>(new For(DEF, new HasMajorStatus())),
                 new Move(
@@ -319,19 +322,25 @@ public class MoveRegistry
         ));
 
         // Toxic — badly poisons the defender; fails if already affected
-        curated.put("toxic", new WithPrecondition(
-            new Not<>(new For(DEF, new HasMajorStatus())),
-            new Move(
-                "Toxic", Element.POISON,
-                new Attempt(
-                    "Toxic",
-                    new Probability<>(0.90),
-                    new BadlyPoison(DEF),
-                    new NoEffect(),
-                    new NoEffect()
-                )
+        curated.put("toxic", new WithApplicability(
+            new And<>(
+                new Not<>(new HasElement(Element.POISON)),
+                new Not<>(new HasElement(Element.STEEL))
             ),
-            STATUS_PRECONDITION_FAILED
+            new WithPrecondition(
+                new Not<>(new For(DEF, new HasMajorStatus())),
+                new Move(
+                    "Toxic", Element.POISON,
+                    new Attempt(
+                        "Toxic",
+                        new Probability<>(0.90),
+                        new BadlyPoison(DEF),
+                        new NoEffect(),
+                        new NoEffect()
+                    )
+                ),
+                STATUS_PRECONDITION_FAILED
+            )
         ));
 
         // Spore — puts the defender to sleep; fails if already affected

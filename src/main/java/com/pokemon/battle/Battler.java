@@ -234,6 +234,12 @@ public class Battler
         toxicCounter++;
     }
 
+    /** Resets ramp/volatile counters when this battler leaves the field. */
+    public void resetTransientStateOnSwitchOut()
+    {
+        this.toxicCounter = isBadlyPoisoned() ? 1 : 0;
+    }
+
     public List<IMove>   getMoves()                     { return moves; }
     public Ability       getAbility()                   { return ability; }
 

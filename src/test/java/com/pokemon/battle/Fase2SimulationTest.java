@@ -200,8 +200,10 @@ class Fase2SimulationTest
         Scanner twoRoundScanner = new Scanner(new ByteArrayInputStream("1\n1\n".getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8);
         String burnPoisonOut = captureStdOut(() -> new BattleEngine(burnedMon, poisonedMon, twoRoundScanner, 42L).run());
 
+        // Faint-safe speed-ordered EOT: BurnedMon (faster) faints first on round 2,
+        // immediately ending the battle before PoisonedMon's residual tick.
         assertEquals(0, burnedMon.getCurrentHp());
-        assertEquals(0, poisonedMon.getCurrentHp());
+        assertEquals(10, poisonedMon.getCurrentHp());
         assertTrue(burnPoisonOut.contains("BurnedMon is hurt by its burn! (-10 HP)"));
         assertTrue(burnPoisonOut.contains("PoisonedMon is hurt by poison! (-10 HP)"));
 

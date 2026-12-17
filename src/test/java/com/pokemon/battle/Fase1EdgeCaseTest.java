@@ -83,8 +83,8 @@ class Fase1EdgeCaseTest
         Battler attacker = new Battler("Gengar", List.of(Element.GHOST, Element.POISON), 150, 50, 65, 60, 130, 75, 110, List.of(willOWisp));
         Battler defender = new Battler("Charizard", List.of(Element.FIRE, Element.FLYING), 150, 50, 84, 78, 109, 85, 100, List.of(MoveRegistry.get("tackle")));
 
-        // Pre-apply burn so both outer immunity (Fire) and inner precondition (already burned) apply
-        new Burn(new Defender()).apply(new Battle(attacker, defender, 42L));
+        // Pre-apply burn directly so both outer immunity (Fire) and inner precondition (already burned) apply
+        defender.applyMajorStatus(MajorStatus.BURNED);
         assertTrue(defender.isBurned());
 
         Battle battle = new Battle(attacker, defender, 42L);

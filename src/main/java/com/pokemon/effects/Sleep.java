@@ -21,6 +21,10 @@ public class Sleep implements IEffect
     public void apply(Battle battle)
     {
         Battler targetBattler = target.resolve(battle);
+        if (targetBattler.isFainted())
+        {
+            return;
+        }
         if (!targetBattler.applyMajorStatus(MajorStatus.ASLEEP))
         {
             System.out.println("  " + targetBattler.getName() + " is already affected by a major status!");

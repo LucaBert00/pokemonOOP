@@ -2,6 +2,7 @@ package com.pokemon.battle;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.pokemon.BattleEngine;
 import com.pokemon.api.IMove;
 import com.pokemon.attempts.Attempt;
 import com.pokemon.conditions.Probability;
@@ -197,5 +198,158 @@ class EngineHardeningTest
 
         assertEquals(500 - target3.getCurrentHp(), 500 - target4.getCurrentHp(),
             "Burn must not reduce special damage");
+    }
+
+    // ── AC 3: Canonical status type-immunities inside status IEffects ────────
+
+    @Test
+    @DisplayName("Damaging secondary status effects respect canonical type immunities")
+    void secondaryStatusEffects_respectTypeImmunities()
+    {
+        IMove fireSecondary = new Move("Heat Wave", Element.FIRE, new Attempt("Heat Wave",
+            new Sequence(new FormulaDamage(new Exactly(40), MoveCategory.SPECIAL),
+                new ConditionalEffect(new Probability<>(1.0), new Burn(new Defender())))));
+        IMove iceSecondary = new Move("Ice Beam", Element.ICE, new Attempt("Ice Beam",
+            new Sequence(new FormulaDamage(new Exactly(40), MoveCategory.SPECIAL),
+                new ConditionalEffect(new Probability<>(1.0), new Freeze(new Defender())))));
+        IMove poisonSecondary = new Move("Sludge Bomb", Element.POISON, new Attempt("Sludge Bomb",
+            new Sequence(new FormulaDamage(new Exactly(40), MoveCategory.SPECIAL),
+                new ConditionalEffect(new Probability<>(1.0), new Poison(new Defender())))));
+        IMove toxicSecondary = new Move("Poison Fang", Element.POISON, new Attempt("Poison Fang",
+            new Sequence(new FormulaDamage(new Exactly(40), MoveCategory.PHYSICAL),
+                new ConditionalEffect(new Probability<>(1.0), new BadlyPoison(new Defender())))));
+        IMove paraSecondary = new Move("Body Slam", Element.NORMAL, new Attempt("Body Slam",
+            new Sequence(new FormulaDamage(new Exactly(40), MoveCategory.PHYSICAL),
+                new ConditionalEffect(new Probability<>(1.0), new Paralysis(new Defender())))));
+
+        Battler atk = battler("Attacker", List.of(Element.NORMAL), 300, 80, 80, 80, 80, 80, List.of());
+
+        Battler fireDef     = battler("Charizard", List.of(Element.FIRE, Element.FLYING), 300, 80, 80, 80, 80, 80, List.of());
+        Battler iceDef      = battler("Glalie", List.of(Element.ICE), 300, 80, 80, 80, 80, 80, List.of());
+        Battler poisonDef   = battler("Muk", List.of(Element.POISON), 300, 80, 80, 80, 80, 80, List.of());
+        Battler steelDef    = battler("Steelix", List.of(Element.STEEL, Element.GROUND), 300, 80, 80, 80, 80, 80, List.of());
+        Battler electricDef = battler("Pikachu", List.of(Element.ELECTRIC), 300, 80, 80, 80, 80, 80, List.of());
+        Battler normalDef   = battler("Snorlax", List.of(Element.NORMAL), 300, 80, 80, 80, 80, 80, List.of());
+
+        fireSecondary.execute(new Battle(atk, fireDef, 1L));
+        assertFalse(fireDef.isBurned(), "Fire-type must be immune to secondary Burn");
+        assertTrue(fireDef.getCurrentHp() < 300, "Damaging move still deals HP damage");
+
+        iceSecondary.execute(new Battle(atk, iceDef, 1L));
+        assertFalse(iceDef.isFrozen(), "Ice-type must be immune to secondary Freeze");
+        assertTrue(iceDef.getCurrentHp() < 300);
+
+        poisonSecondary.execute(new Battle(atk, poisonDef, 1L));
+        assertFalse(poisonDef.isPoisoned(), "Poison-type must be immune to secondary Poison");
+
+        poisonSecondary.execute(new Battle(atk, steelDef, 1L));
+        assertFalse(steelDef.isPoisoned(), "Steel-type must be immune to secondary Poison");
+
+        toxicSecondary.execute(new Battle(atk, poisonDef, 1L));
+        assertFalse(poisonDef.isBadlyPoisoned(), "Poison-type must be immune to BadlyPoison");
+
+        toxicSecondary.execute(new Battle(atk, steelDef, 1L));
+        assertFalse(steelDef.isBadlyPoisoned(), "Steel-type must be immune to BadlyPoison");
+
+        paraSecondary.execute(new Battle(atk, electricDef, 1L));
+        assertFalse(electricDef.isParalyzed(), "Electric-type must be immune to secondary Paralysis");
+        assertTrue(electricDef.getCurrentHp() < 300);
+
+        // Positive control: non-immune target still receives secondary status
+        fireSecondary.execute(new Battle(atk, normalDef, 1L));
+        assertTrue(normalDef.isBurned(), "Non-Fire target should still be burned");
+    }
+
+    // ── AC 5: Switch-out resets Toxic counter & turn tracking; faint-safe EOT ─
+
+    @Test
+    @DisplayName("Switch-out resets Toxic escalation counter and transient turn tracking")
+    void switchOut_resetsToxicCounterAndTurnTracking()
+    {
+        Battler lead  = battler("Lead", List.of(Element.NORMAL), 200, 80, 80, 80, 80, 80, List.of());
+        Battler bench = battler("Bench", List.of(Element.NORMAL), 200, 80, 80, 80, 80, 80, List.of());
+        Battler foe   = battler("Foe", List.of(Element.NORMAL), 200, 80, 80, 80, 80, 80, List.of());
+
+        lead.applyMajorStatus(MajorStatus.BADLY_POISONED);
+        lead.incrementToxicCounter(); // 2
+        lead.incrementToxicCounter(); // 3
+        assertEquals(3, lead.getToxicCounter());
+
+        Battle battle = new Battle(new Party(List.of(lead, bench)), new Party(foe), 42L);
+        battle.recordAttackDamage(45.0, MoveCategory.PHYSICAL);
+
+        battle.switchAttacker(1);
+
+        assertTrue(lead.isBadlyPoisoned(), "Major status persists on the bench");
+        assertEquals(1, lead.getToxicCounter(), "Toxic counter must reset to 1 on switch-out");
+        assertEquals(0.0, battle.getLastDamageDealt(), "Switch-out must clear lastDamageDealt");
+        assertEquals(MoveCategory.STATUS, battle.getLastDamageCategory(), "Switch-out must clear lastDamageCategory");
+    }
+
+    @Test
+    @DisplayName("Faint-safe EOT ticks faster battler first and stops immediately when battle ends")
+    void endOfRound_fasterFaintsFirst_preventsFalseDraw()
+    {
+        IMove noop = new Move("Splash", Element.NORMAL,
+            new Attempt("Splash", com.pokemon.effects.NoEffect.INSTANCE));
+
+        Battler fastPlayer = battler("FastPlayer", List.of(Element.NORMAL), 160, 80, 80, 80, 80, 120, List.of(noop));
+        Battler slowCpu    = battler("SlowCpu", List.of(Element.NORMAL), 160, 80, 80, 80, 80, 40, List.of(noop));
+        fastPlayer.setCurrentHp(5);
+        slowCpu.setCurrentHp(5);
+        fastPlayer.applyMajorStatus(MajorStatus.BURNED);
+        slowCpu.applyMajorStatus(MajorStatus.BURNED);
+
+        PrintStream origOut = System.out;
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(buf));
+        try
+        {
+            new BattleEngine(fastPlayer, slowCpu, new Scanner("1\n"), new Random(42L)).run();
+        }
+        finally
+        {
+            System.setOut(origOut);
+        }
+
+        String out = buf.toString();
+        assertTrue(fastPlayer.isFainted(), "Faster 5-HP burned battler should faint first at EOT");
+        assertFalse(slowCpu.isFainted(), "Slower battler must not take EOT damage after battle is already decided");
+        assertEquals(5, slowCpu.getCurrentHp());
+        assertTrue(out.contains("SlowCpu wins!"), "Output should declare SlowCpu the winner, not a draw");
+        assertFalse(out.contains("It's a draw!"), "Must not produce a false draw");
+    }
+
+    @Test
+    @DisplayName("Faint-safe EOT allows slower CPU to faint first when CPU is faster")
+    void endOfRound_fasterCpuFaintsFirst_playerSurvivesAndWins()
+    {
+        IMove noop = new Move("Splash", Element.NORMAL,
+            new Attempt("Splash", com.pokemon.effects.NoEffect.INSTANCE));
+
+        Battler slowPlayer = battler("SlowPlayer", List.of(Element.NORMAL), 160, 80, 80, 80, 80, 40, List.of(noop));
+        Battler fastCpu    = battler("FastCpu", List.of(Element.NORMAL), 160, 80, 80, 80, 80, 120, List.of(noop));
+        slowPlayer.setCurrentHp(5);
+        fastCpu.setCurrentHp(5);
+        slowPlayer.applyMajorStatus(MajorStatus.BURNED);
+        fastCpu.applyMajorStatus(MajorStatus.BURNED);
+
+        PrintStream origOut = System.out;
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(buf));
+        try
+        {
+            new BattleEngine(slowPlayer, fastCpu, new Scanner("1\n"), new Random(42L)).run();
+        }
+        finally
+        {
+            System.setOut(origOut);
+        }
+
+        String out = buf.toString();
+        assertTrue(fastCpu.isFainted(), "Faster CPU should faint first at EOT");
+        assertFalse(slowPlayer.isFainted(), "Slower player must survive once CPU party is defeated");
+        assertEquals(5, slowPlayer.getCurrentHp());
+        assertTrue(out.contains("SlowPlayer wins! You won!"));
     }
 }
