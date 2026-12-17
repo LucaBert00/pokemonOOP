@@ -9,6 +9,8 @@ import com.pokemon.attempts.Combo;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Element;
+import com.pokemon.battle.Stat;
+import com.pokemon.conditions.AlwaysHit;
 import com.pokemon.conditions.And;
 import com.pokemon.conditions.For;
 import com.pokemon.conditions.Geq;
@@ -17,7 +19,6 @@ import com.pokemon.conditions.HasElement;
 import com.pokemon.conditions.HasMajorStatus;
 import com.pokemon.conditions.Not;
 import com.pokemon.conditions.Probability;
-import com.pokemon.effects.AttackStatChange;
 import com.pokemon.effects.Burn;
 import com.pokemon.effects.ConditionalEffect;
 import com.pokemon.effects.RecoilDamage;
@@ -33,6 +34,7 @@ import com.pokemon.effects.Poison;
 import com.pokemon.effects.RestoreHP;
 import com.pokemon.effects.Sequence;
 import com.pokemon.effects.Sleep;
+import com.pokemon.effects.StatStageChange;
 import com.pokemon.moves.Move;
 import com.pokemon.moves.WithApplicability;
 import com.pokemon.moves.WithPrecondition;
@@ -115,7 +117,7 @@ public final class MoveCompiler
         IMove inert = new Move(
             entry.displayName(),
             element,
-            new Attempt(entry.displayName(), NoEffect.INSTANCE),
+            Attempt.guaranteed(entry.displayName(), NoEffect.INSTANCE),
             entry.priority()
         );
         return new CompiledMove(
@@ -457,7 +459,7 @@ public final class MoveCompiler
             return null;
         }
 
-        IEffect statEffect = new AttackStatChange(statTarget, new Exactly(attackStages * 10));
+        IEffect statEffect = new StatStageChange(statTarget, Stat.ATTACK, attackStages);
         IEffect onHit = applyChance(statEffect, meta.statChance());
         return new Move(
             entry.displayName(),
@@ -489,7 +491,7 @@ public final class MoveCompiler
         }
 
         IEffect damage = new FormulaDamage(new Exactly(entry.power()), entry.damageClass());
-        IEffect statEffect = new AttackStatChange(statTarget, new Exactly(attackStages * 10));
+        IEffect statEffect = new StatStageChange(statTarget, Stat.ATTACK, attackStages);
         IEffect secondary = applyChance(statEffect, meta.statChance());
         return new Move(
             entry.displayName(),
@@ -501,7 +503,11 @@ public final class MoveCompiler
 
     private static ICondition<Battle> buildAccuracy(Integer accuracy)
     {
-        if (accuracy == null || accuracy >= 100)
+        if (accuracy == null)
+        {
+            return AlwaysHit.INSTANCE;
+        }
+        if (accuracy >= 100)
         {
             return new Probability<>(1.0);
         }

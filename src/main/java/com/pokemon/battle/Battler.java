@@ -10,11 +10,13 @@ import java.util.Objects;
 
 /**
  * Represents a Pokémon in battle.
- * Holds stats, status conditions, and the set of moves it can use.
+ * Holds base stats, transient 7-stat stages (-6..+6), status conditions, and moves.
  */
-
 public class Battler
 {
+    public static final int MIN_STAT_STAGE = -6;
+    public static final int MAX_STAT_STAGE = 6;
+
     // ── Identity ──────────────────────────────────────────────────────────────
     private final String        name;
     private final List<Element> elements;
@@ -23,11 +25,14 @@ public class Battler
     private final int maxHp;
     private       int currentHp;
     private final int level;
-    private       int attack;      // mutable — AttackStatChange modifies it
+    private final int attack;
     private final int defense;
     private final int spAttack;
     private final int spDefense;
     private final int speed;
+
+    // ── Transient Stat Stages (-6..+6) ────────────────────────────────────────
+    private final int[] statStages = new int[Stat.values().length];
 
     // ── Status ────────────────────────────────────────────────────────────────
     private MajorStatus majorStatus = MajorStatus.NONE;
@@ -43,7 +48,7 @@ public class Battler
     private final List<Integer> currentPp;
     private final Ability       ability;
 
-    // ── Constructor ───────────────────────────────────────────────────────────
+    // ── Constructors ──────────────────────────────────────────────────────────
     public Battler(String name, List<Element> elements, int maxHp, int level,
                    int attack, int defense, int spAttack, int spDefense,
                    int speed, List<IMove> moves)
@@ -109,53 +114,126 @@ public class Battler
     }
 
     // ── Combat helpers ────────────────────────────────────────────────────────
-    public void takeDamage(int amount) {
+    public void takeDamage(int amount)
+    {
         currentHp = Math.max(0, currentHp - amount);
     }
 
-    public void restoreHp(int amount) {
+    public void restoreHp(int amount)
+    {
         currentHp = Math.min(maxHp, currentHp + amount);
     }
 
-    public boolean isFainted() {
+    public boolean isFainted()
+    {
         return currentHp <= 0;
     }
 
-    public boolean hasElement(Element e) {
+    public boolean hasElement(Element e)
+    {
         return elements.contains(e);
     }
 
-    /** Modify attack stat; clamps at 1. */
-    public void modifyAttack(int delta) {
-        attack = Math.max(1, attack + delta);
+    // ── Stat stages (-6..+6) & canonical multipliers ──────────────────────────
+    public int getStatStage(Stat stat)
+    {
+        Objects.requireNonNull(stat, "stat must not be null");
+        return statStages[stat.ordinal()];
+    }
+
+    /**
+     * Adjusts {@code stat}'s stage by {@code delta}, clamped to {@code [-6, +6]}.
+     *
+     * @return the actual applied delta ({@code 0} when already at the boundary)
+     */
+    public int modifyStatStage(Stat stat, int delta)
+    {
+        Objects.requireNonNull(stat, "stat must not be null");
+        int current = statStages[stat.ordinal()];
+        int updated = Math.clamp(current + delta, MIN_STAT_STAGE, MAX_STAT_STAGE);
+        statStages[stat.ordinal()] = updated;
+        return updated - current;
+    }
+
+    public void resetStatStages()
+    {
+        Arrays.fill(statStages, 0);
+    }
+
+    /** Canonical combat/speed stage multiplier: (2 + s) / 2 for s >= 0, else 2 / (2 - s). */
+    public static double statStageMultiplier(int stage)
+    {
+        int clamped = Math.clamp(stage, MIN_STAT_STAGE, MAX_STAT_STAGE);
+        return clamped >= 0 ? (2.0 + clamped) / 2.0 : 2.0 / (2.0 - clamped);
+    }
+
+    /** Canonical net ACC - EVA multiplier: (3 + n) / 3 for n >= 0, else 3 / (3 - n), n clamped to [-6, +6]. */
+    public static double accuracyStageMultiplier(int accuracyStage, int evasionStage)
+    {
+        int net = Math.clamp(accuracyStage - evasionStage, MIN_STAT_STAGE, MAX_STAT_STAGE);
+        return net >= 0 ? (3.0 + net) / 3.0 : 3.0 / (3.0 - net);
+    }
+
+    public double getAccuracyMultiplierAgainst(Battler defender)
+    {
+        Objects.requireNonNull(defender, "defender must not be null");
+        return accuracyStageMultiplier(getStatStage(Stat.ACCURACY), defender.getStatStage(Stat.EVASION));
+    }
+
+    private static int applyStage(int baseStat, int stage)
+    {
+        return Math.max(1, (int) Math.floor(baseStat * statStageMultiplier(stage)));
     }
 
     // ── Getters / setters ─────────────────────────────────────────────────────
-    public String        getName()                      { return name; }
-    public List<Element> getElements()                  { return elements; }
-    public int           getMaxHp()                     { return maxHp; }
-    public int           getCurrentHp()                 { return currentHp; }
+    public String        getName()      { return name; }
+    public List<Element> getElements()  { return elements; }
+    public int           getMaxHp()     { return maxHp; }
+    public int           getCurrentHp() { return currentHp; }
+
     public void setCurrentHp(int hp)
     {
         this.currentHp = Math.max(0, Math.min(maxHp, hp));
     }
-    public int           getLevel()                     { return level; }
-    public int           getAttack()                    { return attack; }
-    public int           getDefense()                   { return defense; }
-    public int           getSpAttack()                  { return spAttack; }
-    public int           getSpDefense()                 { return spDefense; }
-    public int           getSpeed()                     { return speed; }
+
+    public int getLevel()     { return level; }
+    public int getAttack()    { return attack; }
+    public int getDefense()   { return defense; }
+    public int getSpAttack()  { return spAttack; }
+    public int getSpDefense() { return spDefense; }
+    public int getSpeed()     { return speed; }
+
+    public int getEffectiveAttack()    { return applyStage(attack, getStatStage(Stat.ATTACK)); }
+    public int getEffectiveDefense()   { return applyStage(defense, getStatStage(Stat.DEFENSE)); }
+    public int getEffectiveSpAttack()  { return applyStage(spAttack, getStatStage(Stat.SP_ATTACK)); }
+    public int getEffectiveSpDefense() { return applyStage(spDefense, getStatStage(Stat.SP_DEFENSE)); }
 
     /**
      * Returns the battler's effective speed for round ordering:
-     * halved ({@code speed / 2}) while {@link MajorStatus#PARALYZED}, unmodified otherwise.
+     * applies {@link Stat#SPEED} stage, then halves while {@link MajorStatus#PARALYZED} (minimum 1).
      */
     public int getEffectiveSpeed()
     {
-        return isParalyzed() ? speed / 2 : speed;
+        int staged = applyStage(speed, getStatStage(Stat.SPEED));
+        return isParalyzed() ? Math.max(1, staged / 2) : staged;
     }
 
-    // ── Major status (mutually exclusive) ──
+    public int getEffectiveStat(Stat stat)
+    {
+        Objects.requireNonNull(stat, "stat must not be null");
+        return switch (stat)
+        {
+            case ATTACK     -> getEffectiveAttack();
+            case DEFENSE    -> getEffectiveDefense();
+            case SP_ATTACK  -> getEffectiveSpAttack();
+            case SP_DEFENSE -> getEffectiveSpDefense();
+            case SPEED      -> getEffectiveSpeed();
+            case ACCURACY, EVASION ->
+                throw new IllegalArgumentException(stat + " has no flat effective stat; use accuracyStageMultiplier");
+        };
+    }
+
+    // ── Major status (mutually exclusive) ─────────────────────────────────────
     public MajorStatus getMajorStatus()
     {
         return majorStatus;
@@ -200,7 +278,7 @@ public class Battler
     public boolean isBadlyPoisoned() { return majorStatus == MajorStatus.BADLY_POISONED; }
     public boolean isAsleep()        { return majorStatus == MajorStatus.ASLEEP; }
 
-    // ── Sleep duration tracking ──
+    // ── Sleep duration tracking ───────────────────────────────────────────────
     public int getSleepTurnsRemaining()
     {
         return sleepTurnsRemaining;
@@ -223,7 +301,7 @@ public class Battler
         }
     }
 
-    // ── Toxic ramp counter ──
+    // ── Toxic ramp counter & switch-out reset ─────────────────────────────────
     public int getToxicCounter()
     {
         return toxicCounter;
@@ -234,19 +312,20 @@ public class Battler
         toxicCounter++;
     }
 
-    /** Resets ramp/volatile counters when this battler leaves the field. */
+    /** Resets transient stages and ramp counters when this battler leaves the field. */
     public void resetTransientStateOnSwitchOut()
     {
         this.toxicCounter = isBadlyPoisoned() ? 1 : 0;
+        resetStatStages();
     }
 
-    public List<IMove>   getMoves()                     { return moves; }
-    public Ability       getAbility()                   { return ability; }
+    public List<IMove> getMoves()   { return moves; }
+    public Ability     getAbility() { return ability; }
 
-    // ── Power Points ──
-    public int getMaxPp(int slot)     { return maxPp.get(slot); }
-    public int getCurrentPp(int slot) { return currentPp.get(slot); }
-    public boolean hasPp(int slot)    { return currentPp.get(slot) > 0; }
+    // ── Power Points ──────────────────────────────────────────────────────────
+    public int     getMaxPp(int slot)     { return maxPp.get(slot); }
+    public int     getCurrentPp(int slot) { return currentPp.get(slot); }
+    public boolean hasPp(int slot)        { return currentPp.get(slot) > 0; }
 
     /** True while at least one move slot still has PP. */
     public boolean hasAnyPp()
@@ -282,7 +361,6 @@ public class Battler
         String bar = "█".repeat(filled) + "░".repeat(total - filled);
 
         double pct = (double) currentHp / maxHp * 100;
-
         String color = pct > 50 ? "" : pct > 20 ? "(LOW) " : "(CRIT) ";
 
         return String.format("[%s] %s%d/%d HP", bar, color, currentHp, maxHp);

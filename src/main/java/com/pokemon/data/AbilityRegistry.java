@@ -4,14 +4,14 @@ import com.pokemon.abilities.Ability;
 import com.pokemon.api.ICondition;
 import com.pokemon.api.IEffect;
 import com.pokemon.battle.Battle;
+import com.pokemon.battle.Stat;
 import com.pokemon.battle.Weather;
 import com.pokemon.conditions.HasWeather;
 import com.pokemon.conditions.Not;
-import com.pokemon.effects.AttackStatChange;
 import com.pokemon.effects.ConditionalEffect;
 import com.pokemon.effects.NoEffect;
 import com.pokemon.effects.SetWeather;
-import com.pokemon.numbers.Exactly;
+import com.pokemon.effects.StatStageChange;
 import com.pokemon.targets.Defender;
 import java.io.Reader;
 import java.util.Collections;
@@ -53,7 +53,7 @@ public class AbilityRegistry
             battle -> true));
 
         hooks.put("intimidate", new HookBundle(
-            new AttackStatChange(new Defender(), new Exactly(-15))));
+            new StatStageChange(new Defender(), Stat.ATTACK, -1)));
 
         hooks.put("drizzle", new HookBundle(
             new ConditionalEffect(

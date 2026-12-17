@@ -2,6 +2,7 @@ package com.pokemon.attempts;
 
 import com.pokemon.api.*;
 import com.pokemon.battle.Battle;
+import com.pokemon.conditions.AlwaysHit;
 import com.pokemon.conditions.Probability;
 import com.pokemon.effects.NoEffect;
 
@@ -10,43 +11,68 @@ import com.pokemon.effects.NoEffect;
  *   onHit  — applied when accuracy check passes
  *   onMiss — applied when accuracy check fails   (defaults to NoEffect)
  *   after  — always applied                      (defaults to NoEffect)
+ *
+ * Fixed-chance {@link Probability} accuracy rolls scale by net ACC - EVA stages.
+ * {@link AlwaysHit} (guaranteed-hit / {@code accuracy == null}) and dynamic
+ * {@link Probability}(INumber) (e.g. OHKO) bypass ACC/EVA stage modifiers.
  */
-
 public class Attempt implements IAttempt
 {
-    private final String           animationName;
+    private final String             animationName;
     private final ICondition<Battle> accuracy;
-    private final IEffect          onHit;
-    private final IEffect          onMiss;
-    private final IEffect          after;
+    private final IEffect            onHit;
+    private final IEffect            onMiss;
+    private final IEffect            after;
 
-    /** Full constructor. */
+    /** Full constructor. A null accuracy condition maps to {@link AlwaysHit#INSTANCE}. */
     public Attempt(String animationName, ICondition<Battle> accuracy,
                    IEffect onHit, IEffect onMiss, IEffect after)
     {
         this.animationName = animationName;
-        this.accuracy      = accuracy;
-        this.onHit         = onHit;
-        this.onMiss        = onMiss;
-        this.after         = after;
+        this.accuracy      = accuracy != null ? accuracy : AlwaysHit.INSTANCE;
+        this.onHit         = onHit != null ? onHit : NoEffect.INSTANCE;
+        this.onMiss        = onMiss != null ? onMiss : NoEffect.INSTANCE;
+        this.after         = after != null ? after : NoEffect.INSTANCE;
     }
 
     /** Convenience constructor — onMiss and after default to NoEffect (Null Object Pattern). */
     public Attempt(String animationName, ICondition<Battle> accuracy, IEffect onHit)
     {
-        this(animationName, accuracy, onHit, new NoEffect(), new NoEffect());
+        this(animationName, accuracy, onHit, NoEffect.INSTANCE, NoEffect.INSTANCE);
     }
 
-    /** Convenience constructor — accuracy defaults to 1.0. */
+    /** Convenience constructor — 100% base accuracy (scaled by ACC/EVA stages). */
     public Attempt(String animationName, IEffect onHit)
     {
-        this(animationName, new Probability<>(1.0), onHit, new NoEffect(), new NoEffect());
+        this(animationName, new Probability<>(1.0), onHit, NoEffect.INSTANCE, NoEffect.INSTANCE);
     }
 
-    /** Full constructor with default accuracy — onMiss and after are explicit. */
+    /** Full constructor with 100% base accuracy — onMiss and after are explicit. */
     public Attempt(String animationName, IEffect onHit, IEffect onMiss, IEffect after)
     {
         this(animationName, new Probability<>(1.0), onHit, onMiss, after);
+    }
+
+    /** Guaranteed-hit attempt ({@code accuracy == null}): bypasses ACC/EVA stages and consumes no RNG. */
+    public static Attempt guaranteed(String animationName, IEffect onHit)
+    {
+        return new Attempt(animationName, AlwaysHit.INSTANCE, onHit, NoEffect.INSTANCE, NoEffect.INSTANCE);
+    }
+
+    /** Guaranteed-hit attempt with explicit onMiss and after effects. */
+    public static Attempt guaranteed(String animationName, IEffect onHit, IEffect onMiss, IEffect after)
+    {
+        return new Attempt(animationName, AlwaysHit.INSTANCE, onHit, onMiss, after);
+    }
+
+    private boolean rollAccuracy(Battle battle)
+    {
+        if (accuracy instanceof Probability<Battle> probability && probability.isFixedChance())
+        {
+            double multiplier = battle.getAttacker().getAccuracyMultiplierAgainst(battle.getDefender());
+            return probability.checkScaled(battle, multiplier);
+        }
+        return accuracy.check(battle);
     }
 
     @Override
@@ -54,7 +80,7 @@ public class Attempt implements IAttempt
     {
         System.out.println("  *" + animationName + "*");
 
-        if (accuracy.check(battle))
+        if (rollAccuracy(battle))
         {
             battle.setLastAttemptHit(true);
             onHit.apply(battle);

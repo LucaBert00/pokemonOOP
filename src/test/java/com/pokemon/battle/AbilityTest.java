@@ -171,7 +171,7 @@ class AbilityTest
         assertTrue(directOut.contains("  Onix endured the hit!"));
     }
 
-    // 4. Intimidate lowers opponent Attack by 15 (clamped at 1) on battle start and voluntary switch
+    // 4. Intimidate lowers opponent Attack by 1 stage (canonical -6..+6) on battle start and voluntary switch
     @Test
     void intimidateLowersOpponentAttackOnBattleStartAndVoluntarySwitch()
     {
@@ -183,7 +183,8 @@ class AbilityTest
         Battler weakCpu      = battler("Magikarp", 10, 10, 40, Ability.NONE, List.of(MoveRegistry.get("self-destruct")));
         String startOut = runEngine(new Party(pidgeotStart), new Party(weakCpu), 42L, "1\n");
 
-        assertEquals(1, weakCpu.getAttack(), "10 - 15 must clamp at 1");
+        assertEquals(-1, weakCpu.getStatStage(Stat.ATTACK), "Intimidate lowers Attack by 1 stage");
+        assertEquals(6, weakCpu.getEffectiveAttack(), "10 at -1 stage -> floor(10 * 2/3) = 6");
         assertTrue(startOut.contains("Magikarp's Attack fell!"));
 
         // Voluntary switch in 2v2
@@ -198,7 +199,8 @@ class AbilityTest
             42L,
             "2\n2\n"
         );
-        assertEquals(65, cpu.getAttack(), "80 - 15 = 65 after Pidgeot switches in");
+        assertEquals(-1, cpu.getStatStage(Stat.ATTACK), "Intimidate lowers Attack by 1 stage after Pidgeot switches in");
+        assertEquals(53, cpu.getEffectiveAttack(), "80 at -1 stage -> floor(80 * 2/3) = 53");
         assertTrue(switchOut.contains("Snorlax's Attack fell!"));
     }
 
@@ -242,7 +244,8 @@ class AbilityTest
             42L,
             "1\n1\n"
         );
-        assertEquals(55, fragileRoarer.getAttack(), "Forced-in Pidgeot must lower Onix Attack from 70 to 55");
+        assertEquals(-1, fragileRoarer.getStatStage(Stat.ATTACK), "Forced-in Pidgeot must lower Onix Attack by 1 stage");
+        assertEquals(46, fragileRoarer.getEffectiveAttack(), "70 at -1 stage -> floor(70 * 2/3) = 46");
         assertTrue(roarOut.contains("Onix's Attack fell!"));
 
         // Faint replacement: player active faints on Turn 1, bench Pidgeot replaces it and lowers CPU Attack
@@ -256,7 +259,8 @@ class AbilityTest
             42L,
             "1\n2\n1\n"
         );
-        assertEquals(85, strongCpu.getAttack(), "Faint-replacement Pidgeot must lower Machamp Attack from 100 to 85");
+        assertEquals(-1, strongCpu.getStatStage(Stat.ATTACK), "Faint-replacement Pidgeot must lower Machamp Attack by 1 stage");
+        assertEquals(66, strongCpu.getEffectiveAttack(), "100 at -1 stage -> floor(100 * 2/3) = 66");
         assertTrue(faintOut.contains("Machamp's Attack fell!"));
     }
 

@@ -11,6 +11,7 @@ import com.pokemon.abilities.Ability;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Element;
+import com.pokemon.battle.Stat;
 import com.pokemon.battle.Weather;
 import com.pokemon.effects.DirectDamage;
 import com.pokemon.effects.NoEffect;
@@ -124,7 +125,8 @@ class AbilityRegistryTest
         Battle battle = new Battle(entrant, opponent, 42L);
 
         intimidate.getOnEntry().apply(battle);
-        assertEquals(65, opponent.getAttack(), "Intimidate must drop opposing Attack by 15");
+        assertEquals(-1, opponent.getStatStage(Stat.ATTACK), "Intimidate must drop opposing Attack by 1 stage");
+        assertEquals(53, opponent.getEffectiveAttack(), "80 at -1 stage -> floor(80 * 2/3) = 53");
         assertFalse(intimidate.getBlocksOhko().check(battle));
         assertFalse(intimidate.getSurvivesLethalHit().check(battle));
     }

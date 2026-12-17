@@ -10,23 +10,23 @@ public enum MoveCategory {
     PHYSICAL {
         @Override
         public int attackStat(Battler attacker) {
-            return attacker.getAttack();
+            return attacker.getEffectiveAttack();
         }
 
         @Override
         public int defenseStat(Battler defender) {
-            return defender.getDefense();
+            return defender.getEffectiveDefense();
         }
     },
     SPECIAL {
         @Override
         public int attackStat(Battler attacker) {
-            return attacker.getSpAttack();
+            return attacker.getEffectiveSpAttack();
         }
 
         @Override
         public int defenseStat(Battler defender) {
-            return defender.getSpDefense();
+            return defender.getEffectiveSpDefense();
         }
     },
     STATUS {

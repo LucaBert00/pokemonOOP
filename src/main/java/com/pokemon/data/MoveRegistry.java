@@ -3,6 +3,7 @@ package com.pokemon.data;
 import com.pokemon.api.*;
 import com.pokemon.attempts.*;
 import com.pokemon.battle.Element;
+import com.pokemon.battle.Stat;
 import com.pokemon.battle.Weather;
 import com.pokemon.conditions.*;
 import com.pokemon.effects.*;
@@ -262,12 +263,12 @@ public class MoveRegistry
             )
         ));
 
-        // Swords Dance — raises Attack by 20
+        // Swords Dance — raises Attack by 2 stages
         curated.put("swords-dance", new Move(
             "Swords Dance", Element.NORMAL,
-            new Attempt(
+            Attempt.guaranteed(
                 "Swords Dance",
-                new AttackStatChange(ATK, new Exactly(20))
+                new StatStageChange(ATK, Stat.ATTACK, 2)
             )
         ));
 
@@ -295,7 +296,7 @@ public class MoveRegistry
         // Recover — restore half max HP
         curated.put("recover", new Move(
             "Recover", Element.NORMAL,
-            new Attempt(
+            Attempt.guaranteed(
                 "Recover",
                 new RestoreHP(ATK,
                     new Product(new MaxHP(ATK), new Exactly(0.5)))
@@ -396,7 +397,7 @@ public class MoveRegistry
         );
         curated.put("pain-split", new Move(
             "Pain Split", Element.NORMAL,
-            new Attempt(
+            Attempt.guaranteed(
                 "Pain Split",
                 new SetHP(painSplitAvg, ATK, DEF)
             )
@@ -493,7 +494,7 @@ public class MoveRegistry
         curated.put("sunny-day", new Move(
             "Sunny Day",
             Element.FIRE,
-            new Attempt("Sunny Day", new SetWeather(Weather.SUN))
+            Attempt.guaranteed("Sunny Day", new SetWeather(Weather.SUN))
         ));
 
         curated.put("solar-beam", new Move(
@@ -515,7 +516,7 @@ public class MoveRegistry
         curated.put("struggle", new Move(
             "Struggle",
             Element.NORMAL,
-            new Attempt(
+            Attempt.guaranteed(
                 "Struggle",
                 new Sequence(
                     new FormulaDamage(new Exactly(50), MoveCategory.PHYSICAL),
@@ -529,7 +530,7 @@ public class MoveRegistry
             new Move(
                 "Roar",
                 Element.NORMAL,
-                new Attempt("Roar", new ForceSwitch(DEF)),
+                Attempt.guaranteed("Roar", new ForceSwitch(DEF)),
                 -6
             )
         ));
@@ -539,25 +540,25 @@ public class MoveRegistry
         curated.put("rain-dance", new Move(
             "Rain Dance",
             Element.WATER,
-            new Attempt("Rain Dance", new SetWeather(Weather.RAIN))
+            Attempt.guaranteed("Rain Dance", new SetWeather(Weather.RAIN))
         ));
 
         curated.put("sandstorm", new Move(
             "Sandstorm",
             Element.ROCK,
-            new Attempt("Sandstorm", new SetWeather(Weather.SANDSTORM))
+            Attempt.guaranteed("Sandstorm", new SetWeather(Weather.SANDSTORM))
         ));
 
         curated.put("hail", new Move(
             "Hail",
             Element.ICE,
-            new Attempt("Hail", new SetWeather(Weather.HAIL))
+            Attempt.guaranteed("Hail", new SetWeather(Weather.HAIL))
         ));
 
         curated.put("snowscape", new Move(
             "Snowscape",
             Element.ICE,
-            new Attempt("Snowscape", new SetWeather(Weather.HAIL))
+            Attempt.guaranteed("Snowscape", new SetWeather(Weather.HAIL))
         ));
 
         return Collections.unmodifiableMap(curated);

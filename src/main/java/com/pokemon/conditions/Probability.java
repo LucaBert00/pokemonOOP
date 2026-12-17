@@ -14,9 +14,9 @@ import java.util.Random;
  */
 public class Probability<T> implements ICondition<T>
 {
-    private final double chance;
+    private final double  chance;
     private final INumber chanceNumber;
-    private final Random fallbackRandom;
+    private final Random  fallbackRandom;
 
     public Probability(double chance)
     {
@@ -40,6 +40,33 @@ public class Probability<T> implements ICondition<T>
         this.chance = 0.0;
         this.chanceNumber = Objects.requireNonNull(chanceNumber, "chanceNumber must not be null");
         this.fallbackRandom = Objects.requireNonNull(fallbackRandom, "fallbackRandom must not be null");
+    }
+
+    /** True for static-chance probabilities (subject to ACC/EVA stage scaling in Attempt/Combo). */
+    public boolean isFixedChance()
+    {
+        return chanceNumber == null;
+    }
+
+    public double getBaseChance()
+    {
+        return chance;
+    }
+
+    /**
+     * Evaluates a fixed probability scaled by {@code multiplier} (clamped to {@code [0.0, 1.0]}).
+     * Dynamic {@link INumber} probabilities (e.g. OHKO) ignore {@code multiplier}.
+     */
+    public boolean checkScaled(Battle battle, double multiplier)
+    {
+        Objects.requireNonNull(battle, "battle must not be null");
+        if (chanceNumber != null)
+        {
+            double effectiveChance = Math.clamp(chanceNumber.evaluate(battle), 0.0, 1.0);
+            return battle.getRandom().nextDouble() < effectiveChance;
+        }
+        double effectiveChance = Math.clamp(chance * multiplier, 0.0, 1.0);
+        return battle.getRandom().nextDouble() < effectiveChance;
     }
 
     @Override

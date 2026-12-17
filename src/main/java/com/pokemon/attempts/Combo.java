@@ -2,15 +2,14 @@ package com.pokemon.attempts;
 
 import com.pokemon.api.*;
 import com.pokemon.battle.Battle;
+import com.pokemon.conditions.AlwaysHit;
+import com.pokemon.conditions.Probability;
 
 /**
- * Multi-hit move with a single accuracy roll.
+ * Multi-hit move with a single accuracy roll (scaled by ACC/EVA stages for fixed probabilities).
  * Hit count is determined lazily by an INumber (usually Weighted).
  * Applies the same effect every applied hit and reports the applied count.
- *
- * Example: Fury Attack — 85% accuracy, 2-5 hits, FormulaDamage(15) each.
  */
-
 public class Combo implements IAttempt
 {
     private final String             animationName;
@@ -22,15 +21,25 @@ public class Combo implements IAttempt
                  INumber hits, IEffect every)
     {
         this.animationName = animationName;
-        this.accuracy      = accuracy;
+        this.accuracy      = accuracy != null ? accuracy : AlwaysHit.INSTANCE;
         this.hits          = hits;
         this.every         = every;
+    }
+
+    private boolean rollAccuracy(Battle battle)
+    {
+        if (accuracy instanceof Probability<Battle> probability && probability.isFixedChance())
+        {
+            double multiplier = battle.getAttacker().getAccuracyMultiplierAgainst(battle.getDefender());
+            return probability.checkScaled(battle, multiplier);
+        }
+        return accuracy.check(battle);
     }
 
     @Override
     public void execute(Battle battle)
     {
-        boolean hit = accuracy.check(battle);
+        boolean hit = rollAccuracy(battle);
         battle.setLastAttemptHit(hit);
 
         if (hit)

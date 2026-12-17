@@ -6,6 +6,7 @@ import com.pokemon.battle.Battler;
 import com.pokemon.battle.Element;
 import com.pokemon.battle.MajorStatus;
 import com.pokemon.battle.Party;
+import com.pokemon.battle.Stat;
 import com.pokemon.battle.Weather;
 import com.pokemon.effects.MoveCategory;
 import com.pokemon.moves.Move;
@@ -356,7 +357,7 @@ class MoveCompilerTest
         assertTrue(activeDef.getCurrentHp() < 200, "Dragon Tail must deal damage before forcing switch");
         assertSame(benchDef, switchBattle.getDefender(), "Dragon Tail must force bench Pokémon in");
 
-        // 5. Attack-only net-good-stats (Howl: +1 Attack -> +10) & damage+raise (Power-Up Punch: +1 Attack -> +10)
+        // 5. Attack-only net-good-stats (Howl: +1 Attack stage) & damage+raise (Power-Up Punch: +1 Attack stage)
         MoveEntry howl = entry(
             336, "howl", "Howl", Element.NORMAL, MoveCategory.STATUS,
             null, null, 40, 0, "user",
@@ -367,7 +368,8 @@ class MoveCompilerTest
         assertEquals(CompilationStatus.COMPILED, compiledHowl.status());
         Battler wolf = battler("Arcanine", Element.FIRE, 150, 50, 100, 80, 90, 80, 95);
         compiledHowl.move().execute(new Battle(wolf, foe, 42L));
-        assertEquals(110, wolf.getAttack());
+        assertEquals(1, wolf.getStatStage(Stat.ATTACK));
+        assertEquals(150, wolf.getEffectiveAttack());
 
         MoveEntry powerUpPunch = entry(
             612, "power-up-punch", "Power-Up Punch", Element.FIGHTING, MoveCategory.PHYSICAL,
@@ -378,7 +380,8 @@ class MoveCompilerTest
         CompiledMove compiledPup = compiler.compile(powerUpPunch);
         assertEquals(CompilationStatus.COMPILED, compiledPup.status());
         compiledPup.move().execute(new Battle(wolf, foe, 42L));
-        assertEquals(120, wolf.getAttack());
+        assertEquals(2, wolf.getStatStage(Stat.ATTACK));
+        assertEquals(200, wolf.getEffectiveAttack());
     }
 
     @Test
