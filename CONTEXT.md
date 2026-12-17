@@ -30,13 +30,13 @@ additions needed to make it playable.
 | Data | `src/main/resources/data/{pokemon,moves,abilities}.json` (1,025 Pokémon Forms, 920 moves — 325 playable, 315 abilities); sync-time-only `data/curated-overrides.json` |
 | Registries | `MoveRegistry` (920 cataloged kebab-case moves via `MoveCompiler`: 42 `CURATED` overrides + `COMPILED` moves = 325 playable, plus inert `UNSUPPORTED` fallbacks), `AbilityRegistry` (315 cataloged kebab-case abilities from `abilities.json`: 3 Active Abilities + 312 Passive Catalog Abilities) |
 | Dependencies | `com.google.code.gson:gson` (`2.11.0`) as the sole runtime dependency; JUnit 5 (`5.14.2`) is `test`-scoped |
-| Tests | 25 JUnit 5 classes, 197 passing tests (`mvn test`) |
+| Tests | 26 JUnit 5 classes, 208 passing tests (`mvn test`) |
 
 ## Build and run (GitHub Codespaces / bash)
 
 ```bash
 mvn -q compile                                                               # fast check
-mvn test                                                                     # 25 classes, 197 tests (100% offline)
+mvn test                                                                     # 26 classes, 208 tests (100% offline)
 mvn -q clean package                                                         # shaded uber-JAR
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar                                 # interactive offline play
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42                       # deterministic battle
@@ -170,7 +170,7 @@ The Fase 1 fidelity and output corrections are implemented and verified both in 
 - All species in `src/main/resources/data/pokemon.json` are Level 50, so `guillotine`'s `< Lv` failure and `> 30%` scaling branches are verified in JUnit rather than from catalog matchups.
 - `Weather` has no turn-duration counter (persists until overwritten) and no residual sandstorm/hail damage; all four weather types now have setters (`sunny-day`, `rain-dance`/`drizzle`, `sandstorm`, `hail`/`snowscape`).
 - The CPU does not switch voluntarily, and party sizes above 2 are out of scope.
-- Alternate mechanical Forms (`id >= 10001`), flinch, crit stages, volatile ailments, terrains/Trick Room, side hazards/screens, and uncurated unique moves are deferred to a follow-up post-Fase-5 Wayfinder map (per ADR-0002 and ADR-0003). `UNSUPPORTED` moves compile to inert `Attempt(NoEffect)` moves and are excluded by `--sync-pokeapi` unless a species has zero playable moves.
+- Alternate mechanical Forms (`id >= 10001`), volatile ailments, terrains/Trick Room, side hazards/screens, and uncurated unique moves are deferred to a follow-up post-Fase-5 Wayfinder map (per ADR-0002 and ADR-0003); 7-stat stages are implemented in `#54` and critical hits/flinch in `#55`. `UNSUPPORTED` moves compile to inert `Attempt(NoEffect)` moves and are excluded by `--sync-pokeapi` unless a species has zero playable moves.
 
 ### `LastDamageDealt` is targetless — as the video concludes
 
@@ -238,6 +238,14 @@ Add a `PokemonEntry` object to `src/main/resources/data/pokemon.json` (or regene
 - **`StatStageChange` replaces `AttackStatChange`:** `StatStageChange(ITarget, Stat, INumber|int)` clamps to `[-6, +6]` and prints canonical rise/fall (`rose!`, `rose sharply!`, `rose drastically!`; `fell!`, `fell harshly!`, `fell severely!`) or boundary (`won't go any higher!/lower!`) messages. `MoveRegistry` (`swords-dance` +2 guaranteed, plus `recover`, `pain-split`, `sunny-day`, `struggle`, `roar`, `rain-dance`, `sandstorm`, `hail`, `snowscape` as guaranteed attempts) and `AbilityRegistry` (`intimidate` -1 Attack stage) use it; `MoveCompiler` compiles Attack stat moves with `StatStageChange(..., Stat.ATTACK, stages)`.
 - **Accuracy/evasion & guaranteed-hit moves:** `Probability` adds `isFixedChance()`, `getBaseChance()`, and `checkScaled(Battle, double)`; `Attempt` and `Combo` scale fixed `Probability` accuracy by `Battler.getAccuracyMultiplierAgainst(defender)`, while dynamic `Probability(INumber)` (e.g. `guillotine`) and `AlwaysHit.INSTANCE` bypass ACC/EVA stages. `Attempt.guaranteed(...)` builds guaranteed-hit attempts, and `MoveCompiler.buildAccuracy` maps `accuracy == null` to `AlwaysHit.INSTANCE`, `>= 100` to `Probability(1.0)`, `0` to `Probability(0.0)`, and other values to `accuracy / 100.0`.
 - **Tests:** `StatStageTest` adds 30 tests covering all 7 stats, clamping, effective stat multipliers, turn-order Speed stages, accuracy/evasion scaling and guaranteed hits; full suite is 25 JUnit 5 classes / 197 passing tests.
+
+### Fase 6 Critical Hit & Flinch Mechanics (`#55`)
+
+- **Critical hit stages & RNG order:** `FormulaDamage` accepts an optional `critRate` (default `0`, negative rejected), exposing `getCritRate()` and `critChanceForStage(int)` with Gen VI+ rates (`0 -> 1/24`, `1 -> 1/8`, `2 -> 1/2`, `3+ -> 1/1`). Following ADR-0004, the crit roll (`battle.nextDouble()`) runs per hit before the `0.85..1.00` variance draw; `critRate >= 3` guarantees a crit without consuming a crit draw, and type-immune hits return before any RNG draw and clear the critical flag. A critical hit applies `CRITICAL_HIT_MULTIPLIER = 1.5`, logs `  A critical hit!`, and sets `Battle.isLastHitWasCritical()` (cleared by `clearLastDamage()`, `Battle.resetVolatileState()`, and immune hits).
+- **Crit-aware stat stages:** `Battler` exposes `getEffectiveAttack`/`Defense`/`SpAttack`/`SpDefense(boolean criticalHit)`. On a crit, negative offensive stages (`ATK`/`SPA < 0`) and positive defensive stages (`DEF`/`SPD > 0`) are ignored, while positive offensive boosts, negative defensive drops, and Burn's `0.5x` physical penalty are preserved. `MoveCategory` forwards crit-aware `attackStat`/`defenseStat` (plus `offensiveStat`/`defensiveStat` aliases) to those getters.
+- **Curated high-crit moves:** `karate-chop` and `cross-chop` use `critRate = 1` (`1/8` crit chance).
+- **Flinch:** `Battler` stores transient `flinched` state (`isFlinched`, `setFlinched`, `clearFlinch`), cleared on switch-out (`resetTransientStateOnSwitchOut`) and at the end of every round (`BattleEngine.clearTurnFlinches`). The declarative `Flinch(ITarget)` `IEffect` sets flinch only on a surviving target that took positive damage (`getLastDamageDealt() > 0`), skipping fainted or immune/zero-damage hits. `BattleEngine.executeHalfTurn` checks flinch after Freeze and before Paralysis: a flinched battler clears the flag, prints `"<name> flinched and couldn't move!"`, and returns without spending PP or rolling paralysis; flinch inflicted by a slower second-half battler never leaks into the next turn.
+- **Tests:** `CritAndFlinchTest` adds 11 seeded tests covering stage rates, ADR-0004 RNG order, `1.5x` damage and log line, stage bypass/Burn, curated high-crit rate, immunity RNG skip, `Flinch` guards and switch reset, turn cancellation/PP preservation, and slower-flinch clearing; updated deterministic seeds/damage expectations in `Fase1EdgeCaseTest`, `WeatherTest`, `FormulaDamageCategoryTest`, and `VideoDslMovesTest`. Full suite is 26 JUnit 5 classes / 208 passing tests.
 
 ## Reading order
 
