@@ -2,6 +2,7 @@ package com.pokemon.data;
 
 import com.pokemon.api.*;
 import com.pokemon.attempts.*;
+import com.pokemon.battle.Battle;
 import com.pokemon.battle.Element;
 import com.pokemon.battle.Stat;
 import com.pokemon.battle.Weather;
@@ -188,7 +189,7 @@ public class MoveRegistry
                 "Thunder", Element.ELECTRIC,
                 new Attempt(
                     "Thunder",
-                    new Probability<>(0.70),
+                    rainSunAccuracy(),
                     new Sequence(
                         new FormulaDamage(new Exactly(110), MoveCategory.SPECIAL),
                         new ConditionalEffect(
@@ -542,7 +543,79 @@ public class MoveRegistry
 
         curated.put("snowscape", weatherSetterMove("Snowscape", Element.ICE, Weather.SNOW));
 
+        // ── Weather-modified moves (ADR-0004 / #56) ───────────────────────────
+
+        curated.put("blizzard", new Move(
+            "Blizzard",
+            Element.ICE,
+            new Attempt(
+                "Blizzard",
+                new ConditionalCondition<>(
+                    new HasWeather(Weather.SNOW),
+                    AlwaysHit.INSTANCE,
+                    new Probability<>(0.70)
+                ),
+                new Sequence(
+                    new FormulaDamage(new Exactly(110), MoveCategory.SPECIAL),
+                    new ConditionalEffect(
+                        new Probability<>(0.10),
+                        new Freeze(DEF)
+                    )
+                )
+            )
+        ));
+
+        curated.put("hurricane", new Move(
+            "Hurricane",
+            Element.FLYING,
+            new Attempt(
+                "Hurricane",
+                rainSunAccuracy(),
+                new FormulaDamage(new Exactly(110), MoveCategory.SPECIAL)
+            )
+        ));
+
+        curated.put("morning-sun", weatherHealMove("Morning Sun", Element.NORMAL));
+
+        curated.put("synthesis", weatherHealMove("Synthesis", Element.GRASS));
+
+        curated.put("moonlight", weatherHealMove("Moonlight", Element.FAIRY));
+
         return Collections.unmodifiableMap(curated);
+    }
+
+    private static ICondition<Battle> rainSunAccuracy()
+    {
+        return new ConditionalCondition<>(
+            new HasWeather(Weather.RAIN),
+            AlwaysHit.INSTANCE,
+            new ConditionalCondition<>(
+                new HasWeather(Weather.SUN),
+                new Probability<>(0.50),
+                new Probability<>(0.70)
+            )
+        );
+    }
+
+    private static IMove weatherHealMove(String name, Element element)
+    {
+        INumber healAmount = new Product(
+            new MaxHP(ATK),
+            new ConditionalNumber(
+                new HasWeather(Weather.SUN),
+                new Quotient(new Exactly(2), new Exactly(3)),
+                new ConditionalNumber(
+                    new HasWeather(Weather.NONE),
+                    new Exactly(0.5),
+                    new Exactly(0.25)
+                )
+            )
+        );
+        return new Move(
+            name,
+            element,
+            Attempt.guaranteed(name, new RestoreHP(ATK, healAmount))
+        );
     }
 
     private static IMove weatherSetterMove(String name, Element element, Weather targetWeather)
@@ -676,8 +749,8 @@ public class MoveRegistry
     {
         return switch (slug)
         {
-            case "rain-dance", "hail" -> 5;
-            case "sandstorm", "snowscape" -> 10;
+            case "rain-dance", "hail", "blizzard", "morning-sun", "synthesis", "moonlight" -> 5;
+            case "sandstorm", "snowscape", "hurricane" -> 10;
             default -> 5;
         };
     }

@@ -42,7 +42,7 @@ class MoveRegistryTest
         assertTrue(MoveRegistry.keys().size() >= 800,
             "MoveRegistry should load all main-series moves from moves.json, got " + MoveRegistry.keys().size());
         assertEquals(Catalog.loadMovesFromClasspath().size(), MoveRegistry.keys().size());
-        assertEquals(42, MoveRegistry.curatedKeys().size());
+        assertEquals(47, MoveRegistry.curatedKeys().size());
         for (String key : MoveRegistry.keys())
         {
             assertTrue(key.matches("[a-z0-9]+(-+[a-z0-9]+)*"),
