@@ -49,7 +49,7 @@ public class FormulaDamage implements IEffect {
             double effectiveness = TypeChart.getEffectiveness(moveElement, defender.getElements());
             if (effectiveness == 0.0) {
                 System.out.println("  It has no effect on " + defender.getName() + "!");
-                battle.setLastDamageDealt(0);
+                battle.clearLastDamage();
                 return;
             }
             if (effectiveness > 1.0) {
@@ -63,6 +63,11 @@ public class FormulaDamage implements IEffect {
         double randomFactor = 0.85 + battle.nextDouble() * 0.15;
         damage *= randomFactor;
 
+        if (category == MoveCategory.PHYSICAL && attacker.isBurned())
+        {
+            damage *= 0.5;
+        }
+
         int finalDamage = (int) Math.max(1.0, damage);
         boolean endured = false;
 
@@ -74,7 +79,7 @@ public class FormulaDamage implements IEffect {
         }
 
         defender.takeDamage(finalDamage);
-        battle.setLastDamageDealt(finalDamage);
+        battle.recordAttackDamage(finalDamage, category);
         System.out.printf("  %s dealt %d damage to %s!%n", attacker.getName(), finalDamage, defender.getName());
 
         if (endured) {

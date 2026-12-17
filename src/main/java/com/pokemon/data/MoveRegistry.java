@@ -405,7 +405,10 @@ public class MoveRegistry
         ));
 
         curated.put("counter", new WithPrecondition(
-            new Geq(new LastDamageDealt(), 1.0),
+            new And<>(
+                new Geq(new LastDamageDealt(), 1.0),
+                new HasLastDamageCategory(MoveCategory.PHYSICAL)
+            ),
             new Move(
                 "Counter", Element.FIGHTING,
                 new Attempt(
@@ -425,7 +428,8 @@ public class MoveRegistry
                     new Max(
                         new Exactly(1),
                         new Product(new Level(ATK), new Between(0.5, 1.5))
-                    )
+                    ),
+                    MoveCategory.SPECIAL
                 )
             )
         ));
@@ -506,7 +510,7 @@ public class MoveRegistry
                 "Struggle",
                 new Sequence(
                     new FormulaDamage(new Exactly(50), MoveCategory.PHYSICAL),
-                    new DirectDamage(ATK, new Quotient(new MaxHP(ATK), new Exactly(4)))
+                    new RecoilDamage(ATK, new Quotient(new MaxHP(ATK), new Exactly(4)))
                 )
             )
         ));

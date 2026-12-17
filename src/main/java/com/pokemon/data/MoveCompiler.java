@@ -20,7 +20,7 @@ import com.pokemon.conditions.Probability;
 import com.pokemon.effects.AttackStatChange;
 import com.pokemon.effects.Burn;
 import com.pokemon.effects.ConditionalEffect;
-import com.pokemon.effects.DirectDamage;
+import com.pokemon.effects.RecoilDamage;
 import com.pokemon.effects.Drain;
 import com.pokemon.effects.ForceSwitch;
 import com.pokemon.effects.FormulaDamage;
@@ -224,7 +224,7 @@ public final class MoveCompiler
             double recoilFraction = Math.abs(meta.drain()) / 100.0;
             onHit = new Sequence(
                 damage,
-                new DirectDamage(ATK, new Product(new LastDamageDealt(), new Exactly(recoilFraction)))
+                new RecoilDamage(ATK, new Product(new LastDamageDealt(), new Exactly(recoilFraction)))
             );
         }
 

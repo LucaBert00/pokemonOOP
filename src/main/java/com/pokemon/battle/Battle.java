@@ -1,6 +1,7 @@
 package com.pokemon.battle;
 
 import com.pokemon.api.ITarget;
+import com.pokemon.effects.MoveCategory;
 import java.util.Objects;
 import java.util.Random;
 
@@ -11,7 +12,8 @@ import java.util.Random;
  *
  * Extended with helper fields that let combinators communicate:
  *   - lastAttemptHit     : used by Cascade to decide whether to continue
- *   - lastDamageDealt    : used by Drain and LastDamageDealt INumber
+ *   - lastDamageDealt    : opponent-inflicted damage, used by Drain / Counter / Recoil
+ *   - lastDamageCategory : category of lastDamageDealt (MoveCategory.STATUS when none)
  *   - currentMoveElement : set by Move so FormulaDamage can apply STAB/type chart
  *   - random             : single seedable RNG shared by all battle randomness
  */
@@ -21,10 +23,11 @@ public class Battle
     private Party defenderParty;
     private final Random random;
 
-    // ── Communication slots (Cascade, Drain, type effectiveness) ──
-    private boolean lastAttemptHit;
-    private double  lastDamageDealt;
-    private Element currentMoveElement;
+    // ── Communication slots (Cascade, Drain, Counter, type effectiveness) ──
+    private boolean      lastAttemptHit;
+    private double       lastDamageDealt;
+    private MoveCategory lastDamageCategory = MoveCategory.STATUS;
+    private Element      currentMoveElement;
 
     // ── Battle-wide weather ──
     private Weather weather = Weather.NONE;
@@ -71,7 +74,7 @@ public class Battle
     /** Swap sides to begin the next combatant's turn. */
     public void flipTurn()
     {
-        Party tmp    = attackerParty;
+        Party tmp     = attackerParty;
         attackerParty = defenderParty;
         defenderParty = tmp;
     }
@@ -118,6 +121,7 @@ public class Battle
     {
         lastAttemptHit     = false;
         lastDamageDealt    = 0.0;
+        lastDamageCategory = MoveCategory.STATUS;
         currentMoveElement = null;
     }
 
@@ -128,12 +132,28 @@ public class Battle
     public boolean nextBoolean()        { return random.nextBoolean(); }
 
     // ── Communication getters/setters ──
-    public boolean isLastAttemptHit()              { return lastAttemptHit; }
-    public void    setLastAttemptHit(boolean v)    { lastAttemptHit = v; }
-    public double  getLastDamageDealt()            { return lastDamageDealt; }
-    public void    setLastDamageDealt(double v)    { lastDamageDealt = v; }
-    public Element getCurrentMoveElement()         { return currentMoveElement; }
-    public void    setCurrentMoveElement(Element e){ currentMoveElement = e; }
+    public boolean      isLastAttemptHit()                    { return lastAttemptHit; }
+    public void         setLastAttemptHit(boolean v)          { lastAttemptHit = v; }
+    public double       getLastDamageDealt()                  { return lastDamageDealt; }
+    public void         setLastDamageDealt(double v)          { lastDamageDealt = v; }
+    public MoveCategory getLastDamageCategory()               { return lastDamageCategory; }
+    public void         setLastDamageCategory(MoveCategory c) { lastDamageCategory = Objects.requireNonNull(c, "category must not be null"); }
+    public Element      getCurrentMoveElement()               { return currentMoveElement; }
+    public void         setCurrentMoveElement(Element e)      { currentMoveElement = e; }
+
+    /** Records opponent-inflicted offensive damage and its category. */
+    public void recordAttackDamage(double damage, MoveCategory category)
+    {
+        this.lastDamageDealt    = Math.max(0.0, damage);
+        this.lastDamageCategory = Objects.requireNonNull(category, "category must not be null");
+    }
+
+    /** Clears offensive damage attribution (e.g. immunity, blocked OHKO, or reset). */
+    public void clearLastDamage()
+    {
+        this.lastDamageDealt    = 0.0;
+        this.lastDamageCategory = MoveCategory.STATUS;
+    }
 
     // ── Weather ──
     public Weather getWeather()

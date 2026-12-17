@@ -140,7 +140,7 @@ class PowerPointsTest
 
         assertTrue(output.contains("Snorlax has no moves left!"), output);
         assertTrue(output.contains("Snorlax used Struggle!"), output);
-        assertTrue(output.contains("took 75 direct damage!"),
+        assertTrue(output.contains("Snorlax was damaged by recoil! (-75 HP)"),
             "Struggle must take 1/4 of 300 max HP as recoil:\n" + output);
         assertTrue(cpu.getCurrentHp() < 300, "Struggle must damage the defender");
         assertTrue(player.isFainted(), "Recoil must eventually faint the user");

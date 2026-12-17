@@ -153,7 +153,7 @@ class VideoDslMovesTest
 
         // Deals 2x damage (50) when opponent dealt 25 damage earlier in the round
         Battle activeRound = new Battle(opponent, counterUser, 42L);
-        new DirectDamage(new Defender(), new Exactly(25)).apply(activeRound);
+        new DirectDamage(new Defender(), new Exactly(25), MoveCategory.PHYSICAL).apply(activeRound);
         assertEquals(25.0, activeRound.getLastDamageDealt());
 
         activeRound.flipTurn();

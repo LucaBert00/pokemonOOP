@@ -26,14 +26,18 @@ public class OHKO implements IEffect
 
         if (t.getAbility().getBlocksOhko().check(battle))
         {
-            battle.setLastDamageDealt(0);
+            battle.clearLastDamage();
             System.out.println("  " + t.getName() + "'s "
                 + t.getAbility().getName() + " makes it immune to OHKO moves!");
             return;
         }
 
-        battle.setLastDamageDealt(t.getCurrentHp());
-        t.takeDamage(t.getCurrentHp());
+        int dmg = t.getCurrentHp();
+        t.takeDamage(dmg);
+        if (t != battle.getAttacker())
+        {
+            battle.recordAttackDamage(dmg, MoveCategory.PHYSICAL);
+        }
         System.out.println("  It's a One-Hit KO! " + t.getName() + " fainted!");
     }
 }

@@ -5,6 +5,7 @@ import com.pokemon.api.INumber;
 import com.pokemon.api.ITarget;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Battler;
+import java.util.Objects;
 
 /**
  * Inflicts an exact amount of HP damage, bypassing the formula.
@@ -15,11 +16,18 @@ public class DirectDamage implements IEffect
 {
     private final ITarget target;
     private final INumber amount;
+    private final MoveCategory category;
 
     public DirectDamage(ITarget target, INumber amount)
     {
+        this(target, amount, MoveCategory.STATUS);
+    }
+
+    public DirectDamage(ITarget target, INumber amount, MoveCategory category)
+    {
         this.target = target;
         this.amount = amount;
+        this.category = Objects.requireNonNull(category, "category must not be null");
     }
 
     @Override
@@ -38,7 +46,10 @@ public class DirectDamage implements IEffect
         }
 
         t.takeDamage(dmg);
-        battle.setLastDamageDealt(dmg);
+        if (t != battle.getAttacker())
+        {
+            battle.recordAttackDamage(dmg, category);
+        }
         System.out.printf("  %s took %d direct damage!%n", t.getName(), dmg);
 
         if (endured)

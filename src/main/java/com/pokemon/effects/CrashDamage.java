@@ -24,7 +24,6 @@ public class CrashDamage implements IEffect
         Battler t = target.resolve(battle);
         int dmg = (int) Math.max(1, amount.evaluate(battle));
         t.takeDamage(dmg);
-        battle.setLastDamageDealt(dmg);
         System.out.printf("  %s kept going and crashed!%n", t.getName());
     }
 }
