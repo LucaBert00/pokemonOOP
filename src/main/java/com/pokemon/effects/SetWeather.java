@@ -6,7 +6,8 @@ import com.pokemon.battle.Weather;
 import java.util.Objects;
 
 /**
- * Sets the active {@link Weather} on the battle and prints its announcement.
+ * Sets the active {@link Weather} on the battle (5-turn duration) and prints its announcement.
+ * Redundant non-NONE weather fails gracefully without resetting the duration countdown.
  */
 public class SetWeather implements IEffect
 {
@@ -20,6 +21,12 @@ public class SetWeather implements IEffect
     @Override
     public void apply(Battle battle)
     {
+        Objects.requireNonNull(battle, "battle must not be null");
+        if (weather != Weather.NONE && battle.getWeather() == weather)
+        {
+            System.out.println("  But it failed!");
+            return;
+        }
         battle.setWeather(weather);
         System.out.println("  " + weather.announcement());
     }

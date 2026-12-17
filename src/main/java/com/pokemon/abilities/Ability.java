@@ -19,7 +19,7 @@ public final class Ability
     public static final ICondition<Battle> NEVER = battle -> false;
 
     public static final Ability NONE = new Ability(
-        "none", "None", "", NoEffect.INSTANCE, NEVER, NEVER, false);
+        "none", "None", "", NoEffect.INSTANCE, NEVER, NEVER, false, false);
 
     private final String             slug;
     private final String             name;
@@ -28,6 +28,7 @@ public final class Ability
     private final ICondition<Battle> blocksOhko;
     private final ICondition<Battle> survivesLethalHit;
     private final boolean            active;
+    private final boolean            negatesWeather;
 
     /** Defaults both passive guards to "never". */
     public Ability(String name, IEffect onEntry)
@@ -39,22 +40,24 @@ public final class Ability
                    ICondition<Battle> blocksOhko,
                    ICondition<Battle> survivesLethalHit)
     {
-        this(defaultSlug(name), name, "", onEntry, blocksOhko, survivesLethalHit, true);
+        this(defaultSlug(name), name, "", onEntry, blocksOhko, survivesLethalHit, true, false);
     }
 
     private Ability(String slug, String name, String shortEffect,
                     IEffect onEntry,
                     ICondition<Battle> blocksOhko,
                     ICondition<Battle> survivesLethalHit,
-                    boolean active)
+                    boolean active,
+                    boolean negatesWeather)
     {
-        this.slug              = requireNonBlank(slug, "slug must not be null or blank");
-        this.name              = Objects.requireNonNull(name, "name must not be null");
-        this.shortEffect       = shortEffect == null ? "" : shortEffect;
-        this.onEntry           = Objects.requireNonNull(onEntry, "onEntry must not be null");
-        this.blocksOhko        = Objects.requireNonNull(blocksOhko, "blocksOhko must not be null");
-        this.survivesLethalHit = Objects.requireNonNull(survivesLethalHit, "survivesLethalHit must not be null");
-        this.active            = active;
+        this.slug               = requireNonBlank(slug, "slug must not be null or blank");
+        this.name               = Objects.requireNonNull(name, "name must not be null");
+        this.shortEffect        = shortEffect == null ? "" : shortEffect;
+        this.onEntry            = Objects.requireNonNull(onEntry, "onEntry must not be null");
+        this.blocksOhko         = Objects.requireNonNull(blocksOhko, "blocksOhko must not be null");
+        this.survivesLethalHit  = Objects.requireNonNull(survivesLethalHit, "survivesLethalHit must not be null");
+        this.active             = active;
+        this.negatesWeather     = negatesWeather;
     }
 
     /** Creates an Active Ability bound to catalog metadata and declarative battle hooks. */
@@ -63,13 +66,19 @@ public final class Ability
                                  ICondition<Battle> blocksOhko,
                                  ICondition<Battle> survivesLethalHit)
     {
-        return new Ability(slug, displayName, shortEffect, onEntry, blocksOhko, survivesLethalHit, true);
+        return new Ability(slug, displayName, shortEffect, onEntry, blocksOhko, survivesLethalHit, true, false);
+    }
+
+    /** Creates an Active Ability that negates weather effects (Cloud Nine / Air Lock). */
+    public static Ability weatherSuppressing(String slug, String name, String shortEffect)
+    {
+        return new Ability(slug, name, shortEffect, NoEffect.INSTANCE, NEVER, NEVER, true, true);
     }
 
     /** Creates a Passive Catalog Ability preserving catalog metadata with no-op hooks. */
     public static Ability passive(String slug, String displayName, String shortEffect)
     {
-        return new Ability(slug, displayName, shortEffect, NoEffect.INSTANCE, NEVER, NEVER, false);
+        return new Ability(slug, displayName, shortEffect, NoEffect.INSTANCE, NEVER, NEVER, false, false);
     }
 
     public String             getSlug()              { return slug; }
@@ -80,6 +89,7 @@ public final class Ability
     public ICondition<Battle> getSurvivesLethalHit() { return survivesLethalHit; }
     public boolean            isActive()             { return active; }
     public boolean            isPassive()            { return !active; }
+    public boolean            negatesWeather()       { return negatesWeather; }
 
     private static String defaultSlug(String name)
     {

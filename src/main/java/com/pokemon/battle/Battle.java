@@ -32,6 +32,7 @@ public class Battle
 
     // ── Battle-wide weather ──
     private Weather weather = Weather.NONE;
+    private int weatherTurnsRemaining = 0;
 
     // ── Constructors ──
     public Battle(Battler attacker, Battler defender)
@@ -161,13 +162,77 @@ public class Battle
     }
 
     // ── Weather ──
+    /** Raw active battlefield weather (preserved even when suppressed by Cloud Nine / Air Lock). */
     public Weather getWeather()
     {
         return weather;
     }
 
+    /**
+     * Effective weather seen by combat mechanics (ADR-0004).
+     * Returns {@link Weather#NONE} while either active battler negates weather.
+     */
+    public Weather getEffectiveWeather()
+    {
+        if (weather == Weather.NONE)
+        {
+            return Weather.NONE;
+        }
+        if (getAttacker().getAbility().negatesWeather()
+            || getDefender().getAbility().negatesWeather())
+        {
+            return Weather.NONE;
+        }
+        return weather;
+    }
+
+    public int getWeatherTurnsRemaining()
+    {
+        return weatherTurnsRemaining;
+    }
+
     public void setWeather(Weather weather)
     {
-        this.weather = Objects.requireNonNull(weather, "weather must not be null");
+        Objects.requireNonNull(weather, "weather must not be null");
+        setWeather(weather, weather == Weather.NONE ? 0 : Weather.DEFAULT_DURATION);
+    }
+
+    public void setWeather(Weather weather, int turnsRemaining)
+    {
+        Objects.requireNonNull(weather, "weather must not be null");
+        if (weather == Weather.NONE)
+        {
+            this.weather = Weather.NONE;
+            this.weatherTurnsRemaining = 0;
+            return;
+        }
+        if (turnsRemaining < 1)
+        {
+            throw new IllegalArgumentException("turnsRemaining must be >= 1 for active weather, got " + turnsRemaining);
+        }
+        this.weather = weather;
+        this.weatherTurnsRemaining = turnsRemaining;
+    }
+
+    /**
+     * Decrements active weather duration by one round (even if suppressed by Cloud Nine / Air Lock).
+     *
+     * @return the expired {@link Weather} when the timer hits 0, or {@link Weather#NONE} otherwise
+     */
+    public Weather tickWeather()
+    {
+        if (weather == Weather.NONE)
+        {
+            return Weather.NONE;
+        }
+        weatherTurnsRemaining--;
+        if (weatherTurnsRemaining <= 0)
+        {
+            Weather expired = weather;
+            weather = Weather.NONE;
+            weatherTurnsRemaining = 0;
+            return expired;
+        }
+        return Weather.NONE;
     }
 }
