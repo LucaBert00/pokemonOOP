@@ -3,6 +3,7 @@ package com.pokemon.attempts;
 import com.pokemon.api.*;
 import com.pokemon.battle.Battle;
 import com.pokemon.conditions.AlwaysHit;
+import com.pokemon.conditions.ConditionalCondition;
 import com.pokemon.conditions.Probability;
 import com.pokemon.effects.NoEffect;
 
@@ -67,12 +68,15 @@ public class Attempt implements IAttempt
 
     private boolean rollAccuracy(Battle battle)
     {
-        if (accuracy instanceof Probability<Battle> probability && probability.isFixedChance())
+        ICondition<Battle> effectiveAccuracy = accuracy instanceof ConditionalCondition<Battle> conditional
+            ? conditional.resolve(battle)
+            : accuracy;
+        if (effectiveAccuracy instanceof Probability<Battle> probability && probability.isFixedChance())
         {
             double multiplier = battle.getAttacker().getAccuracyMultiplierAgainst(battle.getDefender());
             return probability.checkScaled(battle, multiplier);
         }
-        return accuracy.check(battle);
+        return effectiveAccuracy.check(battle);
     }
 
     @Override
