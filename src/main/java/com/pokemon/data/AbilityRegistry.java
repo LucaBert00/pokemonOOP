@@ -57,7 +57,7 @@ public class AbilityRegistry
 
         hooks.put("drizzle", new HookBundle(
             new ConditionalEffect(
-                new Not<>(new HasWeather(Weather.RAIN)),
+                new Not<>(HasWeather.raw(Weather.RAIN)),
                 new SetWeather(Weather.RAIN))));
 
         return Collections.unmodifiableMap(hooks);

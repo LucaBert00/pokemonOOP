@@ -98,8 +98,8 @@ class MoveCompilerTest
         Map<String, Weather> expectedWeather = Map.of(
             "rain-dance", Weather.RAIN,
             "sandstorm", Weather.SANDSTORM,
-            "hail", Weather.HAIL,
-            "snowscape", Weather.HAIL
+            "hail", Weather.SNOW,
+            "snowscape", Weather.SNOW
         );
         for (Map.Entry<String, Weather> weatherCase : expectedWeather.entrySet())
         {

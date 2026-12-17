@@ -491,11 +491,7 @@ public class MoveRegistry
             )
         ));
 
-        curated.put("sunny-day", new Move(
-            "Sunny Day",
-            Element.FIRE,
-            Attempt.guaranteed("Sunny Day", new SetWeather(Weather.SUN))
-        ));
+        curated.put("sunny-day", weatherSetterMove("Sunny Day", Element.FIRE, Weather.SUN));
 
         curated.put("solar-beam", new Move(
             "Solar Beam",
@@ -535,33 +531,30 @@ public class MoveRegistry
             )
         ));
 
-        // ── Remaining weather setters (ADR-0003) ──────────────────────────────
+        // ── Remaining weather setters (ADR-0003 / ADR-0004) ───────────────────
 
-        curated.put("rain-dance", new Move(
-            "Rain Dance",
-            Element.WATER,
-            Attempt.guaranteed("Rain Dance", new SetWeather(Weather.RAIN))
-        ));
+        curated.put("rain-dance", weatherSetterMove("Rain Dance", Element.WATER, Weather.RAIN));
 
-        curated.put("sandstorm", new Move(
-            "Sandstorm",
-            Element.ROCK,
-            Attempt.guaranteed("Sandstorm", new SetWeather(Weather.SANDSTORM))
-        ));
+        curated.put("sandstorm", weatherSetterMove("Sandstorm", Element.ROCK, Weather.SANDSTORM));
 
-        curated.put("hail", new Move(
-            "Hail",
-            Element.ICE,
-            Attempt.guaranteed("Hail", new SetWeather(Weather.HAIL))
-        ));
+        // Legacy PokéAPI slug "hail" maps to Gen IX Weather.SNOW per ADR-0004
+        curated.put("hail", weatherSetterMove("Hail", Element.ICE, Weather.SNOW));
 
-        curated.put("snowscape", new Move(
-            "Snowscape",
-            Element.ICE,
-            Attempt.guaranteed("Snowscape", new SetWeather(Weather.HAIL))
-        ));
+        curated.put("snowscape", weatherSetterMove("Snowscape", Element.ICE, Weather.SNOW));
 
         return Collections.unmodifiableMap(curated);
+    }
+
+    private static IMove weatherSetterMove(String name, Element element, Weather targetWeather)
+    {
+        return new WithPrecondition(
+            new Not<>(HasWeather.raw(targetWeather)),
+            new Move(
+                name,
+                element,
+                Attempt.guaranteed(name, new SetWeather(targetWeather))
+            )
+        );
     }
 
     /** Returns an unmodifiable view of the curated override table. */
