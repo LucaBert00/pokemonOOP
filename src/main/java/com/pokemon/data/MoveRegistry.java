@@ -250,7 +250,7 @@ public class MoveRegistry
             "Karate Chop", Element.FIGHTING,
             new Attempt(
                 "Karate Chop",
-                new FormulaDamage(new Exactly(50), MoveCategory.PHYSICAL)
+                new FormulaDamage(new Exactly(50), MoveCategory.PHYSICAL, 1)
             )
         ));
 
@@ -259,7 +259,7 @@ public class MoveRegistry
             new Attempt(
                 "Cross Chop",
                 new Probability<>(0.80),
-                new FormulaDamage(new Exactly(100), MoveCategory.PHYSICAL)
+                new FormulaDamage(new Exactly(100), MoveCategory.PHYSICAL, 1)
             )
         ));
 

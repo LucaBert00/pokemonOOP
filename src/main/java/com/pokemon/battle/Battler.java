@@ -38,6 +38,7 @@ public class Battler
     private MajorStatus majorStatus = MajorStatus.NONE;
     private int sleepTurnsRemaining = 0;
     private int toxicCounter = 0;
+    private boolean flinched = false;
 
     // ── Moves ─────────────────────────────────────────────────────────────────
     /** PP every move slot starts with unless a constructor supplies explicit values. */
@@ -203,10 +204,34 @@ public class Battler
     public int getSpDefense() { return spDefense; }
     public int getSpeed()     { return speed; }
 
-    public int getEffectiveAttack()    { return applyStage(attack, getStatStage(Stat.ATTACK)); }
-    public int getEffectiveDefense()   { return applyStage(defense, getStatStage(Stat.DEFENSE)); }
-    public int getEffectiveSpAttack()  { return applyStage(spAttack, getStatStage(Stat.SP_ATTACK)); }
-    public int getEffectiveSpDefense() { return applyStage(spDefense, getStatStage(Stat.SP_DEFENSE)); }
+    public int getEffectiveAttack()    { return getEffectiveAttack(false); }
+    public int getEffectiveDefense()   { return getEffectiveDefense(false); }
+    public int getEffectiveSpAttack()  { return getEffectiveSpAttack(false); }
+    public int getEffectiveSpDefense() { return getEffectiveSpDefense(false); }
+
+    public int getEffectiveAttack(boolean criticalHit)
+    {
+        int stage = getStatStage(Stat.ATTACK);
+        return applyStage(attack, criticalHit ? Math.max(0, stage) : stage);
+    }
+
+    public int getEffectiveDefense(boolean criticalHit)
+    {
+        int stage = getStatStage(Stat.DEFENSE);
+        return applyStage(defense, criticalHit ? Math.min(0, stage) : stage);
+    }
+
+    public int getEffectiveSpAttack(boolean criticalHit)
+    {
+        int stage = getStatStage(Stat.SP_ATTACK);
+        return applyStage(spAttack, criticalHit ? Math.max(0, stage) : stage);
+    }
+
+    public int getEffectiveSpDefense(boolean criticalHit)
+    {
+        int stage = getStatStage(Stat.SP_DEFENSE);
+        return applyStage(spDefense, criticalHit ? Math.min(0, stage) : stage);
+    }
 
     /**
      * Returns the battler's effective speed for round ordering:
@@ -312,10 +337,26 @@ public class Battler
         toxicCounter++;
     }
 
-    /** Resets transient stages and ramp counters when this battler leaves the field. */
+    public boolean isFlinched()
+    {
+        return flinched;
+    }
+
+    public void setFlinched(boolean flinched)
+    {
+        this.flinched = flinched;
+    }
+
+    public void clearFlinch()
+    {
+        this.flinched = false;
+    }
+
+    /** Resets transient stages, flinch state, and ramp counters when this battler leaves the field. */
     public void resetTransientStateOnSwitchOut()
     {
         this.toxicCounter = isBadlyPoisoned() ? 1 : 0;
+        clearFlinch();
         resetStatStages();
     }
 

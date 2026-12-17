@@ -122,15 +122,16 @@ class Fase1EdgeCaseTest
         Battler attacker = new Battler("Snorlax", List.of(Element.NORMAL), 220, 50, 110, 65, 65, 110, 30, List.of(bodySlam));
         Battler defender = new Battler("Blastoise", List.of(Element.WATER), 200, 50, 83, 100, 85, 105, 78, List.of(MoveRegistry.get("tackle")));
 
-        // Seed 1L: 1st roll 0.7309 (< 1.0 hit), 2nd roll 0.4100 (damage factor), 3rd roll 0.2077 (< 0.30 paralysis)
-        Battle battle = new Battle(attacker, defender, 1L);
+        // Seed 6L: 1st roll 0.7308 (< 1.0 hit), 2nd roll 0.5796 (ADR-0004 crit roll),
+        // 3rd roll 0.7780 (damage factor), 4th roll 0.1150 (< 0.30 paralysis)
+        Battle battle = new Battle(attacker, defender, 6L);
         String output = captureStdOut(() -> bodySlam.execute(battle));
 
         int damageDealt = defender.getMaxHp() - defender.getCurrentHp();
         assertTrue(damageDealt > 0, "Body Slam must deal positive physical damage");
         assertFalse(defender.isFainted());
         assertEquals(MajorStatus.PARALYZED, defender.getMajorStatus(),
-            "30% paralysis secondary effect must trigger on seed 1L");
+            "30% paralysis secondary effect must trigger on seed 6L");
         assertTrue(output.contains("Blastoise was paralyzed!"),
             "Expected paralysis message in output, got:\n" + output);
     }

@@ -28,6 +28,7 @@ public class Battle
     private double       lastDamageDealt;
     private MoveCategory lastDamageCategory = MoveCategory.STATUS;
     private Element      currentMoveElement;
+    private boolean      lastHitWasCritical = false;
 
     // ── Battle-wide weather ──
     private Weather weather = Weather.NONE;
@@ -123,6 +124,7 @@ public class Battle
         lastDamageDealt    = 0.0;
         lastDamageCategory = MoveCategory.STATUS;
         currentMoveElement = null;
+        lastHitWasCritical = false;
     }
 
     // ── Randomness helpers ──
@@ -140,6 +142,8 @@ public class Battle
     public void         setLastDamageCategory(MoveCategory c) { lastDamageCategory = Objects.requireNonNull(c, "category must not be null"); }
     public Element      getCurrentMoveElement()               { return currentMoveElement; }
     public void         setCurrentMoveElement(Element e)      { currentMoveElement = e; }
+    public boolean      isLastHitWasCritical()                 { return lastHitWasCritical; }
+    public void         setLastHitWasCritical(boolean v)       { lastHitWasCritical = v; }
 
     /** Records opponent-inflicted offensive damage and its category. */
     public void recordAttackDamage(double damage, MoveCategory category)
@@ -153,6 +157,7 @@ public class Battle
     {
         this.lastDamageDealt    = 0.0;
         this.lastDamageCategory = MoveCategory.STATUS;
+        this.lastHitWasCritical = false;
     }
 
     // ── Weather ──

@@ -143,6 +143,8 @@ public class BattleEngine
                 }
             }
 
+            clearTurnFlinches();
+
             // Residual damage ticks only while the battle is undecided; a KO ends the round.
             if (!playerParty.isDefeated() && !cpuParty.isDefeated())
             {
@@ -193,6 +195,14 @@ public class BattleEngine
             }
         }
 
+        // Flinch check — cancels action for this turn without deducting PP or rolling paralysis
+        if (attacker.isFlinched())
+        {
+            attacker.clearFlinch();
+            System.out.println(attacker.getName() + " flinched and couldn't move!");
+            return;
+        }
+
         // Paralysis check — 25% chance to be fully paralyzed
         if (attacker.isParalyzed())
         {
@@ -213,6 +223,18 @@ public class BattleEngine
             fireEntry(battle, battle.getDefender());
         }
         syncActives();
+    }
+
+    private void clearTurnFlinches()
+    {
+        for (Battler member : playerParty.getMembers())
+        {
+            member.clearFlinch();
+        }
+        for (Battler member : cpuParty.getMembers())
+        {
+            member.clearFlinch();
+        }
     }
 
     // ── Forced replacement after a faint ──────────────────────────────────────

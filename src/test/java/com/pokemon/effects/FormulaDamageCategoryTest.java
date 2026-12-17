@@ -67,14 +67,14 @@ class FormulaDamageCategoryTest {
         specialBattle.setCurrentMoveElement(Element.ELECTRIC);
         new FormulaDamage(new Exactly(80), MoveCategory.SPECIAL).apply(specialBattle);
 
-        // Seed 42L first roll: randomFactor = 0.85 + 0.7275636800328681 * 0.15 = 0.959134552
-        // Physical (Atk 20 / Def 160): (((22 * 80 * 20 / 160) / 50) + 2) * 0.959134552 = 6.138 -> 6
-        // Special  (SpA 160 / SpD 20): (((22 * 80 * 160 / 20) / 50) + 2) * 0.959134552 = 272.01 -> 272
+        // Seed 42L: draw 1 is the crit roll (~0.7276, no crit), draw 2 sets randomFactor = 0.85 + 0.6832234717598454 * 0.15 = 0.952483521
+        // Physical (Atk 20 / Def 160): (((22 * 80 * 20 / 160) / 50) + 2) * 0.952483521 = 6.096 -> 6
+        // Special  (SpA 160 / SpD 20): (((22 * 80 * 160 / 20) / 50) + 2) * 0.952483521 = 270.08 -> 270
         int physicalDamage = 500 - physDefender.getCurrentHp();
         int specialDamage = 500 - specDefender.getCurrentHp();
 
         assertEquals(6, physicalDamage);
-        assertEquals(272, specialDamage);
+        assertEquals(270, specialDamage);
     }
 
     @Test

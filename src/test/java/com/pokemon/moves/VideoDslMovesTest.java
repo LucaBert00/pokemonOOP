@@ -325,30 +325,30 @@ class VideoDslMovesTest
     {
         IMove brine = MoveRegistry.get("brine");
 
-        // Above 50% HP (101/200): base power 65 -> 29 damage on seed 42L
+        // Above 50% HP (101/200): base power 65 -> 27 damage on seed 42L
         Battler atkAbove = battler("Dewgong", Element.NORMAL, 200, 200, 50, 80);
         Battler defAbove = battler("Target", Element.NORMAL, 200, 101, 50, 70);
         Battle battleAbove = new Battle(atkAbove, defAbove, 42L);
         brine.execute(battleAbove);
         int dmgAbove = 101 - defAbove.getCurrentHp();
 
-        // At exact 50% HP boundary (100/200): doubled power 130 -> 56 damage on seed 42L
+        // At exact 50% HP boundary (100/200): doubled power 130 -> 53 damage on seed 42L
         Battler atkAtHalf = battler("Dewgong", Element.NORMAL, 200, 200, 50, 80);
         Battler defAtHalf = battler("Target", Element.NORMAL, 200, 100, 50, 70);
         Battle battleAtHalf = new Battle(atkAtHalf, defAtHalf, 42L);
         brine.execute(battleAtHalf);
         int dmgAtHalf = 100 - defAtHalf.getCurrentHp();
 
-        // Below 50% HP (60/200): doubled power 130 -> 56 damage on seed 42L
+        // Below 50% HP (60/200): doubled power 130 -> 53 damage on seed 42L
         Battler atkBelow = battler("Dewgong", Element.NORMAL, 200, 200, 50, 80);
         Battler defBelow = battler("Target", Element.NORMAL, 200, 60, 50, 70);
         Battle battleBelow = new Battle(atkBelow, defBelow, 42L);
         brine.execute(battleBelow);
         int dmgBelow = 60 - defBelow.getCurrentHp();
 
-        assertEquals(29, dmgAbove);
-        assertEquals(56, dmgAtHalf);
-        assertEquals(56, dmgBelow);
+        assertEquals(27, dmgAbove);
+        assertEquals(53, dmgAtHalf);
+        assertEquals(53, dmgBelow);
     }
 
     @Test
@@ -463,37 +463,37 @@ class VideoDslMovesTest
     {
         IMove venoshock = MoveRegistry.get("venoshock");
 
-        // Unstatused defender: base power 65 -> 29 damage on seed 42L
+        // Unstatused defender: base power 65 -> 27 damage on seed 42L
         Battler atkClean = battler("User", Element.NORMAL, 200, 200, 50, 80);
         Battler defClean = battler("Target", Element.NORMAL, 200, 200, 50, 70);
         venoshock.execute(new Battle(atkClean, defClean, 42L));
         int cleanDamage = 200 - defClean.getCurrentHp();
 
-        // POISONED defender: doubled power 130 -> 56 damage on seed 42L
+        // POISONED defender: doubled power 130 -> 53 damage on seed 42L
         Battler atkPoisoned = battler("User", Element.NORMAL, 200, 200, 50, 80);
         Battler defPoisoned = battler("Target", Element.NORMAL, 200, 200, 50, 70);
         defPoisoned.applyMajorStatus(MajorStatus.POISONED);
         venoshock.execute(new Battle(atkPoisoned, defPoisoned, 42L));
         int poisonedDamage = 200 - defPoisoned.getCurrentHp();
 
-        // BADLY_POISONED defender: doubled power 130 -> 56 damage on seed 42L
+        // BADLY_POISONED defender: doubled power 130 -> 53 damage on seed 42L
         Battler atkToxic = battler("User", Element.NORMAL, 200, 200, 50, 80);
         Battler defToxic = battler("Target", Element.NORMAL, 200, 200, 50, 70);
         defToxic.applyMajorStatus(MajorStatus.BADLY_POISONED);
         venoshock.execute(new Battle(atkToxic, defToxic, 42L));
         int badlyPoisonedDamage = 200 - defToxic.getCurrentHp();
 
-        // BURNED defender: remains at base power 65 -> 29 damage on seed 42L
+        // BURNED defender: remains at base power 65 -> 27 damage on seed 42L
         Battler atkBurned = battler("User", Element.NORMAL, 200, 200, 50, 80);
         Battler defBurned = battler("Target", Element.NORMAL, 200, 200, 50, 70);
         defBurned.applyMajorStatus(MajorStatus.BURNED);
         venoshock.execute(new Battle(atkBurned, defBurned, 42L));
         int burnedDamage = 200 - defBurned.getCurrentHp();
 
-        assertEquals(29, cleanDamage);
-        assertEquals(56, poisonedDamage);
-        assertEquals(56, badlyPoisonedDamage);
-        assertEquals(29, burnedDamage);
+        assertEquals(27, cleanDamage);
+        assertEquals(53, poisonedDamage);
+        assertEquals(53, badlyPoisonedDamage);
+        assertEquals(27, burnedDamage);
     }
 
     private static List<Integer> parseHitDamages(String stdout)

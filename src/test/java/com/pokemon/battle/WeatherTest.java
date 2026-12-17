@@ -125,9 +125,9 @@ class WeatherTest
         int sunDamage = 1000 - defender2.getCurrentHp();
 
         // FormulaDamage adds a flat +2.0 after the power term, so doubling base power
-        // from 60 to 120 at Lv.50 (80 SpA vs 80 SpD, seed 42L) yields 27 and 52 damage.
-        assertEquals(27, normalDamage);
-        assertEquals(52, sunDamage);
+        // from 60 to 120 at Lv.50 (80 SpA vs 80 SpD, seed 42L) yields 25 and 49 damage.
+        assertEquals(25, normalDamage);
+        assertEquals(49, sunDamage);
     }
 
     @Test
