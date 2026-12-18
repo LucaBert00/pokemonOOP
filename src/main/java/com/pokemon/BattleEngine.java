@@ -4,6 +4,7 @@ import com.pokemon.api.IMove;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Party;
+import com.pokemon.battle.PendingAction;
 import com.pokemon.battle.TurnOrder;
 import com.pokemon.battle.Weather;
 import com.pokemon.conditions.HasPP;
@@ -118,9 +119,15 @@ public class BattleEngine
         {
             System.out.println("\n  ─── Turn " + turnNumber + " ───");
 
-            // Simultaneous blind selection: collect both choices before executing either
-            RoundAction playerAction = promptPlayerAction();
-            IMove cpuMove            = pickCpuMove();
+            // Simultaneous blind selection: auto-commit queued PendingAction without prompting or allowing switch
+            boolean playerLocked     = player.hasPendingAction();
+            RoundAction playerAction = playerLocked
+                ? RoundAction.ofPending(player.getPendingAction().getMove())
+                : promptPlayerAction();
+            boolean cpuLocked        = cpu.hasPendingAction();
+            IMove cpuMove            = cpuLocked
+                ? cpu.getPendingAction().getMove()
+                : pickCpuMove();
 
             Battle battle;
 
@@ -138,27 +145,29 @@ public class BattleEngine
                 fireEntry(battle, player);
 
                 battle.flipTurn();
-                executeHalfTurn(battle, cpuMove);
+                executeHalfTurn(battle, cpuMove, cpuLocked);
             }
             else
             {
                 // Resolve round order by move priority, effective speed, and seeded tie-break
                 TurnOrder.RoundPlan plan = TurnOrder.resolve(player, playerAction.move(), cpu, cpuMove, random);
                 boolean playerFirst      = plan.first() == player;
+                boolean firstFromPending = playerFirst ? playerLocked : cpuLocked;
+                boolean secondFromPending = playerFirst ? cpuLocked : playerLocked;
 
                 battle = new Battle(playerFirst ? playerParty : cpuParty,
                                     playerFirst ? cpuParty : playerParty,
                                     random);
                 applyWeatherTo(battle);
 
-                executeHalfTurn(battle, plan.firstMove());
+                executeHalfTurn(battle, plan.firstMove(), firstFromPending);
 
                 if (!plan.first().isFainted() && battle.getDefender() == plan.second()
                     && !plan.second().isFainted()
                     && !playerParty.isDefeated() && !cpuParty.isDefeated())
                 {
                     battle.flipTurn();
-                    executeHalfTurn(battle, plan.secondMove());
+                    executeHalfTurn(battle, plan.secondMove(), secondFromPending);
                 }
             }
 
@@ -180,9 +189,10 @@ public class BattleEngine
     }
 
     // ── One combatant's half-turn ─────────────────────────────────────────────
-    private void executeHalfTurn(Battle battle, IMove move)
+    private void executeHalfTurn(Battle battle, IMove move, boolean fromPending)
     {
         Battler attacker = battle.getAttacker();
+        PendingAction pending = fromPending ? attacker.getPendingAction() : PendingAction.NONE;
         System.out.println();
 
         // Sleep check — decrements remaining turns; wakes and acts at 0
@@ -191,6 +201,10 @@ public class BattleEngine
             if (attacker.getSleepTurnsRemaining() > 0)
             {
                 attacker.decrementSleepTurns();
+                if (fromPending)
+                {
+                    attacker.clearPendingAction();
+                }
                 System.out.println(attacker.getName() + " is fast asleep!");
                 return;
             }
@@ -209,6 +223,10 @@ public class BattleEngine
             }
             else
             {
+                if (fromPending)
+                {
+                    attacker.clearPendingAction();
+                }
                 System.out.println(attacker.getName() + " is frozen solid and can't move!");
                 return;
             }
@@ -218,6 +236,10 @@ public class BattleEngine
         if (attacker.isFlinched())
         {
             attacker.clearFlinch();
+            if (fromPending)
+            {
+                attacker.clearPendingAction();
+            }
             System.out.println(attacker.getName() + " flinched and couldn't move!");
             return;
         }
@@ -228,13 +250,30 @@ public class BattleEngine
             boolean cantMove = new Probability<>(0.25).check(battle);
             if (cantMove)
             {
+                if (fromPending)
+                {
+                    attacker.clearPendingAction();
+                }
                 System.out.println(attacker.getName() + " is paralyzed and can't move!");
                 return;
             }
         }
 
-        System.out.println(attacker.getName() + " used " + moveName(move) + "!");
-        attacker.spendPp(move);
+        if (fromPending)
+        {
+            // Clear before executing so InvulnerabilityState returns to NONE and Turn-2 effects cannot loop
+            attacker.clearPendingAction();
+            if (pending.getPhase() != PendingAction.Phase.RECHARGE)
+            {
+                System.out.println(attacker.getName() + " used " + moveName(move) + "!");
+            }
+        }
+        else
+        {
+            System.out.println(attacker.getName() + " used " + moveName(move) + "!");
+            attacker.spendPp(move);
+        }
+
         Battler defenderBefore = battle.getDefender();
         move.execute(battle);
         if (battle.getDefender() != defenderBefore)
@@ -577,16 +616,21 @@ public class BattleEngine
         }
     }
 
-    private record RoundAction(IMove move, int switchIndex)
+    private record RoundAction(IMove move, int switchIndex, boolean fromPending)
     {
         static RoundAction ofMove(IMove move)
         {
-            return new RoundAction(Objects.requireNonNull(move, "move must not be null"), -1);
+            return new RoundAction(Objects.requireNonNull(move, "move must not be null"), -1, false);
+        }
+
+        static RoundAction ofPending(IMove move)
+        {
+            return new RoundAction(Objects.requireNonNull(move, "move must not be null"), -1, true);
         }
 
         static RoundAction ofSwitch(int switchIndex)
         {
-            return new RoundAction(null, switchIndex);
+            return new RoundAction(null, switchIndex, false);
         }
 
         boolean isSwitch()
