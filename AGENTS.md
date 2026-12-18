@@ -56,7 +56,7 @@ If `java` on `PATH` is older than 27, use the JDK Maven used:
 - `conditions` — logical, probabilistic, numeric, battler predicates, `HasWeather`, `HasBenchPokemon`, `HasPP`, `For`
 - `numbers` — constants, ranges, weighted dice, arithmetic, `Max`, `ConditionalNumber`, battle readouts
 - `targets` — `Attacker`, `Defender`
-- `data` — normalized catalog & loader (`Catalog`, `PokemonEntry`, `MoveEntry`, `AbilityEntry`, `MoveMeta`, `StatChange`, `BaseStats`, `PokemonLoader`, `TypeChart`), hybrid move compiler & registries (`CompilationStatus`, `CompiledMove`, `MoveCompiler`, `MoveRegistry`, `AbilityRegistry`), and PokéAPI sync (`PokeApiTransport`, `PokeApiDiskCache`, `PokeApiClient`, `PokeApiNormalizer`, `PokeApiSyncService`)
+- `data` — normalized catalog & loader (`Catalog`, `PokemonEntry`, `MoveEntry`, `AbilityEntry`, `MoveMeta`, `StatChange`, `BaseStats`, `PokemonLoader`, `TypeChart`), hybrid move compiler & registries (`CompilationStatus`, `CompiledMove`, `MoveCompiler`, `MoveRegistry`, `AbilityRegistry`), and PokéAPI sync (`PokeApiTransport`, `PokeApiDiskCache`, `PokeApiClient`, `PokeApiNormalizer`, `PokeApiSyncService`).
 
 | Change | Location |
 |---|---|
