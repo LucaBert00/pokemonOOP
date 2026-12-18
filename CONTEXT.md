@@ -28,15 +28,15 @@ additions needed to make it playable.
 | Build | Maven (`pom.xml`), self-contained shaded executable JAR (`maven-shade-plugin` `3.6.0`) |
 | Entry point | `com.pokemon.Main` (with `RosterSelector` and `BattleEngine`) |
 | Data | `src/main/resources/data/{pokemon,moves,abilities}.json` (1,025 Pokémon Forms, 920 moves — 327 playable, 315 abilities); sync-time-only `data/curated-overrides.json` |
-| Registries | `MoveRegistry` (920 cataloged kebab-case moves via `MoveCompiler`: 52 `CURATED` overrides + 275 `COMPILED` moves = 327 playable, plus inert `UNSUPPORTED` fallbacks), `AbilityRegistry` (315 cataloged kebab-case abilities from `abilities.json`: 3 Active Abilities + 312 Passive Catalog Abilities) |
+| Registries | `MoveRegistry` (920 cataloged kebab-case moves via `MoveCompiler`: 52 `CURATED` overrides + 275 `COMPILED` moves = 327 playable, plus inert `UNSUPPORTED` fallbacks), `AbilityRegistry` (315 cataloged kebab-case abilities from `abilities.json`: 52 Active Abilities + 263 Passive Catalog Abilities) |
 | Dependencies | `com.google.code.gson:gson` (`2.11.0`) as the sole runtime dependency; JUnit 5 (`5.14.2`) is `test`-scoped |
-| Tests | 27 JUnit 5 classes, 246 passing tests (`mvn test`) |
+| Tests | 28 JUnit 5 classes, 254 passing tests (`mvn test`) |
 
 ## Build and run (GitHub Codespaces / bash)
 
 ```bash
 mvn -q compile                                                               # fast check
-mvn test                                                                     # 27 classes, 246 tests (100% offline)
+mvn test                                                                     # 28 classes, 254 tests (100% offline)
 mvn -q clean package                                                         # shaded uber-JAR
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar                                 # interactive offline play
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42                       # deterministic battle
@@ -266,6 +266,13 @@ Add a `PokemonEntry` object to `src/main/resources/data/pokemon.json` (or regene
 - **Engine lifecycle (`BattleEngine`):** If the player/CPU has a `PendingAction`, the round auto-commits `pendingAction.getMove()` via `RoundAction.ofPending(...)` without prompting, switching, or spending PP. `executeHalfTurn(battle, move, fromPending)` clears the pending action on sleep, freeze, flinch, or full-paralysis interruptions, clears it before executing the queued move (so `getInvulnerabilityState()` returns to `NONE`), suppresses the `"used"` line and PP deduction for `Phase.RECHARGE`, and fires `onEntry` if the defender changed mid-turn. `RoundAction` gains a `fromPending` flag.
 - **Curated multi-turn moves (`MoveRegistry`):** `solar-beam` (`ConditionalAttempt`: immediate 120-power special hit in `SUN`, otherwise self-targeted charge queuing Turn-2 release with `"took in sunlight!"`; release is 120 in `SUN`/`NONE` effective weather, 60 otherwise); `hyper-beam` and `giga-impact` (150 power, 90%, queue `PendingAction.recharge(...)` only when damage landed via `LastDamageDealt >= 1.0`); `fly` (90 power, 95%, `AIRBORNE`, `"flew up high!"`), `dig` (80 power, 100%, `UNDERGROUND`, `"burrowed its way under the ground!"`), and `dive` (80 power, 100%, `UNDERWATER`, `"hid underwater!"`). Curated count 47 -> 52 (compiled 280 -> 275, playable stays 327).
 - **Tests:** `MultiTurnMoveTest` adds 19 tests (4 nested classes) covering pending-action lifecycle, switch/faint/force-switch clearing, semi-invulnerable dodge checks and canonical counters, `MoveFlags` catalog integrity, Solar Beam charge/release, recharge queuing and connection gating, engine auto-execution without prompts/extra PP, and sleep/freeze/full-paralysis/flinch interruption. `WeatherTest` Solar Beam expectations updated for the new charge/weather semantics and `MoveRegistryTest` curation count updated to 52. Full suite is **27 JUnit 5 classes / 246 passing tests** (`mvn test`); `mvn -q clean package` and offline 1v1 `--seed 42` JAR smoke run (Ninetales vs Mareanie, win on Turn 4) succeed.
+
+### Fase 6 Holder-Aware Ability Hook Architecture (`#58`)
+
+- `AbilityContext` identifies the holder and opponent explicitly. `MoveContext` carries move metadata and flags, while `StatChangeContext` carries the source, stat and stage delta. `Ability.Builder` composes typed hooks with neutral defaults. `AbilityHooks` shares status, stat, healing and entry primitives.
+- Combat attempts, damage, stat changes, entry, switching and end-of-round processing invoke the hooks. `Battle.canBypassDefenderAbility` provides the Mold Breaker bypass seam for abilities marked `ignorableByMoldBreaker`. Mold Breaker itself remains a passive catalog entry.
+- `MoveFlags` records `CONTACT` for the supplied move table. `RosterSelector` and the battle HUD display ability names. The registry binds 52 active abilities and 263 passive catalog abilities. Of the 16 quick-pick starters, 14 have active abilities. Cursed Body and Hyper Cutter remain passive in the supplied registry.
+- `HolderAwareAbilityTest` covers mirrored holders, hook families, contact, and CLI display. The complete suite passes 254 tests across 28 test classes. The shaded JAR and seeded offline smoke battle also passed.
 
 ## Reading order
 
