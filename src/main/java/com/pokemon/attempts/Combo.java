@@ -1,11 +1,15 @@
 package com.pokemon.attempts;
 
+import com.pokemon.abilities.AbilityContext;
+import com.pokemon.abilities.MoveContext;
 import com.pokemon.api.*;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Battler;
+import com.pokemon.battle.Element;
 import com.pokemon.conditions.AlwaysHit;
 import com.pokemon.conditions.Probability;
 import com.pokemon.data.MoveFlags;
+import com.pokemon.effects.MoveCategory;
 
 /**
  * Multi-hit move with a single accuracy roll (scaled by ACC/EVA stages for fixed probabilities).
@@ -31,8 +35,14 @@ public class Combo implements IAttempt
     {
         if (accuracy instanceof Probability<Battle> probability && probability.isFixedChance())
         {
-            double multiplier = battle.getAttacker().getAccuracyMultiplierAgainst(battle.getDefender());
-            return probability.checkScaled(battle, multiplier);
+            Battler attacker = battle.getAttacker();
+            Battler defender = battle.getDefender();
+            double scale = attacker.getAccuracyMultiplierAgainst(defender);
+            Element element = battle.getCurrentMoveElement() != null ? battle.getCurrentMoveElement() : Element.NORMAL;
+            MoveContext move = new MoveContext(battle.getCurrentMoveSlug(), element, MoveCategory.STATUS,
+                0.0, MoveFlags.forSlug(battle.getCurrentMoveSlug()));
+            scale = attacker.getAbility().modifyAccuracy(new AbilityContext(battle, attacker, defender), move, scale);
+            return probability.checkScaled(battle, scale);
         }
         return accuracy.check(battle);
     }
@@ -47,6 +57,20 @@ public class Combo implements IAttempt
             battle.clearLastDamage();
             System.out.println("  " + defender.getInvulnerabilityState().dodgeMessage(defender));
             return;
+        }
+
+        Battler attacker = battle.getAttacker();
+        Element element = battle.getCurrentMoveElement();
+        if (!defender.isFainted() && element != null && !battle.canBypassDefenderAbility(attacker, defender))
+        {
+            MoveContext move = new MoveContext(battle.getCurrentMoveSlug(), element, MoveCategory.STATUS,
+                0.0, MoveFlags.forSlug(battle.getCurrentMoveSlug()));
+            if (defender.getAbility().onIncomingMoveIntercept(new AbilityContext(battle, defender, attacker), move))
+            {
+                battle.setLastAttemptHit(false);
+                battle.clearLastDamage();
+                return;
+            }
         }
 
         boolean hit = rollAccuracy(battle);

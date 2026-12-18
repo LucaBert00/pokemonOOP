@@ -1,5 +1,7 @@
 package com.pokemon;
 
+import com.pokemon.abilities.Ability;
+import com.pokemon.abilities.AbilityContext;
 import com.pokemon.api.IMove;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Battler;
@@ -112,6 +114,7 @@ public class BattleEngine
             fireEntry(startBattle, entrant);
         }
         syncWeatherFrom(startBattle);
+        printStatus();
 
         int turnNumber = 1;
 
@@ -138,8 +141,10 @@ public class BattleEngine
                 applyWeatherTo(battle);
                 System.out.println();
                 System.out.println("  " + player.getName() + ", come back!");
+                player.getAbility().onSwitchOut(new AbilityContext(battle, player, cpu));
                 battle.switchAttacker(playerAction.switchIndex());
                 syncActives();
+                player.setSwitchedInThisTurn(true);
                 System.out.println("  Go, " + player.getName() + "!");
 
                 fireEntry(battle, player);
@@ -150,7 +155,8 @@ public class BattleEngine
             else
             {
                 // Resolve round order by move priority, effective speed, and seeded tie-break
-                TurnOrder.RoundPlan plan = TurnOrder.resolve(player, playerAction.move(), cpu, cpuMove, random);
+                Weather effectiveWeather = currentEffectiveWeather();
+                TurnOrder.RoundPlan plan = TurnOrder.resolve(player, playerAction.move(), cpu, cpuMove, random, effectiveWeather);
                 boolean playerFirst      = plan.first() == player;
                 boolean firstFromPending = playerFirst ? playerLocked : cpuLocked;
                 boolean secondFromPending = playerFirst ? cpuLocked : playerLocked;
@@ -347,7 +353,7 @@ public class BattleEngine
             battle.flipTurn();
         }
 
-        entrant.getAbility().getOnEntry().apply(battle);
+        entrant.getAbility().onEntry(new AbilityContext(battle, entrant, battle.getDefender()));
 
         if (flipped)
         {
@@ -357,8 +363,18 @@ public class BattleEngine
 
     private List<Battler> inEntryOrder(Battler a, Battler b)
     {
-        boolean aFirst = a.getEffectiveSpeed() != b.getEffectiveSpeed()
-            ? a.getEffectiveSpeed() > b.getEffectiveSpeed()
+        return inEntryOrder(a, b, currentEffectiveWeather());
+    }
+
+    private Weather currentEffectiveWeather()
+    {
+        return player.getAbility().negatesWeather() || cpu.getAbility().negatesWeather() ? Weather.NONE : weather;
+    }
+
+    private List<Battler> inEntryOrder(Battler a, Battler b, Weather effectiveWeather)
+    {
+        boolean aFirst = a.getEffectiveSpeed(effectiveWeather) != b.getEffectiveSpeed(effectiveWeather)
+            ? a.getEffectiveSpeed(effectiveWeather) > b.getEffectiveSpeed(effectiveWeather)
             : random.nextBoolean();
         return aFirst ? List.of(a, b) : List.of(b, a);
     }
@@ -420,7 +436,7 @@ public class BattleEngine
             }
             if (weatherTickers.size() == 2)
             {
-                weatherTickers = inEntryOrder(weatherTickers.get(0), weatherTickers.get(1));
+                weatherTickers = inEntryOrder(weatherTickers.get(0), weatherTickers.get(1), effectiveWeather);
             }
             for (Battler ticker : weatherTickers)
             {
@@ -458,7 +474,7 @@ public class BattleEngine
         }
         if (statusTickers.size() == 2)
         {
-            statusTickers = inEntryOrder(statusTickers.get(0), statusTickers.get(1));
+            statusTickers = inEntryOrder(statusTickers.get(0), statusTickers.get(1), battle.getEffectiveWeather());
         }
         for (Battler ticker : statusTickers)
         {
@@ -468,10 +484,35 @@ public class BattleEngine
             }
             applyResidualDamage(ticker);
         }
+
+        if (!playerParty.isDefeated() && !cpuParty.isDefeated())
+        {
+            Weather eotWeather = battle.getEffectiveWeather();
+            for (Battler b : inEntryOrder(player, cpu, eotWeather))
+            {
+                if (playerParty.isDefeated() || cpuParty.isDefeated())
+                {
+                    break;
+                }
+                if (!b.isFainted())
+                {
+                    Battler opponent = b == player ? cpu : player;
+                    b.getAbility().onEndOfTurn(new AbilityContext(battle, b, opponent));
+                }
+            }
+        }
+        player.setSwitchedInThisTurn(false);
+        cpu.setSwitchedInThisTurn(false);
     }
 
     private void applyResidualDamage(Battler battler)
     {
+        if ((battler.isPoisoned() || battler.isBadlyPoisoned()) && battler.getAbility().invertsPoisonDamage())
+        {
+            battler.restoreHp(Math.max(1, battler.getMaxHp() / 8));
+            System.out.println("  " + battler.getName() + " restored HP using its " + battler.getAbility().getName() + "!");
+            return;
+        }
         if (battler.isBurned())
         {
             int dmg = Math.max(1, battler.getMaxHp() / 16);
@@ -643,10 +684,10 @@ public class BattleEngine
     private void printStatus()
     {
         System.out.println();
-        System.out.printf("  %-20s %s%s%n",
-                player.getName(), player.hpBar(), statusTag(player));
-        System.out.printf("  %-20s %s%s%n",
-                cpu.getName(), cpu.hpBar(), statusTag(cpu));
+        System.out.printf("  %-20s %s%s%s%n",
+                player.getName(), player.hpBar(), statusTag(player), abilityTag(player));
+        System.out.printf("  %-20s %s%s%s%n",
+                cpu.getName(), cpu.hpBar(), statusTag(cpu), abilityTag(cpu));
         if (weather != Weather.NONE)
         {
             System.out.println("  Weather: " + weather.name()
@@ -699,6 +740,11 @@ public class BattleEngine
             return " [SLP]";
         }
         return "";
+    }
+
+    private static String abilityTag(Battler b)
+    {
+        return b.getAbility() == Ability.NONE ? "" : " | Ability: " + b.getAbility().getName();
     }
 
     private void printResult()

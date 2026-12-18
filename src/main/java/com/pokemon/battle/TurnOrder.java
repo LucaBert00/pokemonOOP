@@ -27,18 +27,28 @@ public final class TurnOrder
 
     public static RoundPlan resolve(Battler a, IMove moveA, Battler b, IMove moveB, Random random)
     {
+        return resolve(a, moveA, b, moveB, random, Weather.NONE);
+    }
+
+    public static RoundPlan resolve(Battler a, IMove moveA, Battler b, IMove moveB, Random random, Weather weather)
+    {
         Objects.requireNonNull(a, "a must not be null");
         Objects.requireNonNull(moveA, "moveA must not be null");
         Objects.requireNonNull(b, "b must not be null");
         Objects.requireNonNull(moveB, "moveB must not be null");
         Objects.requireNonNull(random, "random must not be null");
 
-        return firstActsBeforeSecond(a, moveA, b, moveB, random)
+        return firstActsBeforeSecond(a, moveA, b, moveB, random, weather)
             ? new RoundPlan(a, moveA, b, moveB)
             : new RoundPlan(b, moveB, a, moveA);
     }
 
     public static boolean firstActsBeforeSecond(Battler a, IMove moveA, Battler b, IMove moveB, Random random)
+    {
+        return firstActsBeforeSecond(a, moveA, b, moveB, random, Weather.NONE);
+    }
+
+    private static boolean firstActsBeforeSecond(Battler a, IMove moveA, Battler b, IMove moveB, Random random, Weather weather)
     {
         int priorityComparison = Integer.compare(moveA.priority(), moveB.priority());
         if (priorityComparison != 0)
@@ -46,7 +56,7 @@ public final class TurnOrder
             return priorityComparison > 0;
         }
 
-        int speedComparison = Integer.compare(a.getEffectiveSpeed(), b.getEffectiveSpeed());
+        int speedComparison = Integer.compare(a.getEffectiveSpeed(weather), b.getEffectiveSpeed(weather));
         if (speedComparison != 0)
         {
             return speedComparison > 0;

@@ -1,5 +1,6 @@
 package com.pokemon.effects;
 
+import com.pokemon.abilities.AbilityHooks;
 import com.pokemon.api.IEffect;
 import com.pokemon.api.INumber;
 import com.pokemon.api.ITarget;
@@ -38,37 +39,9 @@ public class StatStageChange implements IEffect
     @Override
     public void apply(Battle battle)
     {
-        Battler t = target.resolve(battle);
-        if (t.isFainted())
-        {
-            return;
-        }
-
-        int requested = (int) Math.round(stages.evaluate(battle));
-        if (requested == 0)
-        {
-            return;
-        }
-
-        int applied = t.modifyStatStage(stat, requested);
-        String label = t.getName() + "'s " + stat.displayName();
-
-        if (applied == 0)
-        {
-            String limit = requested > 0 ? "won't go any higher!" : "won't go any lower!";
-            System.out.println("  " + label + " " + limit);
-        }
-        else if (applied > 0)
-        {
-            String suffix = applied == 1 ? "rose!"
-                : (applied == 2 ? "rose sharply!" : "rose drastically!");
-            System.out.println("  " + label + " " + suffix);
-        }
-        else
-        {
-            String suffix = applied == -1 ? "fell!"
-                : (applied == -2 ? "fell harshly!" : "fell severely!");
-            System.out.println("  " + label + " " + suffix);
-        }
+        Battler resolved = target.resolve(battle);
+        Battler source = battle.getAttacker();
+        int delta = (int) Math.round(stages.evaluate(battle));
+        AbilityHooks.applyStatStageChange(battle, resolved, source, stat, delta, false);
     }
 }

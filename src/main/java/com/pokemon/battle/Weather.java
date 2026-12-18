@@ -70,6 +70,10 @@ public enum Weather
         @Override
         public boolean dealsChipDamage(Battler battler)
         {
+            if (battler.getAbility().blocksWeatherChip(battler, SANDSTORM))
+            {
+                return false;
+            }
             return !battler.hasElement(Element.ROCK)
                 && !battler.hasElement(Element.GROUND)
                 && !battler.hasElement(Element.STEEL);

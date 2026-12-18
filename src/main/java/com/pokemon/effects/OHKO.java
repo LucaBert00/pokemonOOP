@@ -1,5 +1,6 @@
 package com.pokemon.effects;
 
+import com.pokemon.abilities.AbilityContext;
 import com.pokemon.api.IEffect;
 import com.pokemon.api.ITarget;
 import com.pokemon.battle.Battle;
@@ -23,8 +24,10 @@ public class OHKO implements IEffect
     public void apply(Battle battle)
     {
         Battler t = target.resolve(battle);
+        Battler source = t == battle.getAttacker() ? battle.getDefender() : battle.getAttacker();
 
-        if (t.getAbility().getBlocksOhko().check(battle))
+        if (!battle.canBypassDefenderAbility(source, t)
+            && t.getAbility().blocksOhko(new AbilityContext(battle, t, source)))
         {
             battle.clearLastDamage();
             System.out.println("  " + t.getName() + "'s "

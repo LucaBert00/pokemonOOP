@@ -1,11 +1,15 @@
 package com.pokemon.effects;
 
+import com.pokemon.abilities.AbilityContext;
+import com.pokemon.abilities.MoveContext;
 import com.pokemon.api.IEffect;
 import com.pokemon.api.INumber;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Element;
+import com.pokemon.battle.MajorStatus;
 import com.pokemon.battle.Weather;
+import com.pokemon.data.MoveFlags;
 import com.pokemon.data.TypeChart;
 import java.util.Objects;
 
@@ -77,6 +81,19 @@ public class FormulaDamage implements IEffect
         Battler defender = battle.getDefender();
 
         Element moveElement = battle.getCurrentMoveElement();
+        AbilityContext atkCtx = new AbilityContext(battle, attacker, defender);
+        AbilityContext defCtx = new AbilityContext(battle, defender, attacker);
+        double rawPower = power.evaluate(battle);
+        String moveSlug = battle.getCurrentMoveSlug();
+        MoveContext moveCtx = new MoveContext(moveSlug, moveElement != null ? moveElement : Element.NORMAL,
+            category, rawPower, MoveFlags.forSlug(moveSlug));
+        if (moveElement != null && !battle.canBypassDefenderAbility(attacker, defender)
+            && defender.getAbility().onIncomingMoveIntercept(defCtx, moveCtx))
+        {
+            battle.clearLastDamage();
+            return;
+        }
+
         double effectiveness = 1.0;
         if (moveElement != null)
         {
@@ -105,7 +122,7 @@ public class FormulaDamage implements IEffect
             defenseStat = Math.max(1, (int) Math.floor(defenseStat * weatherDefenseMod));
         }
 
-        double basePower = power.evaluate(battle);
+        double basePower = attacker.getAbility().modifyOutgoingPower(atkCtx, moveCtx, rawPower);
         int level = attacker.getLevel();
 
         double damage = (((2.0 * level / 5.0 + 2.0) * basePower * attackStat / defenseStat) / 50.0) + 2.0;
@@ -114,7 +131,7 @@ public class FormulaDamage implements IEffect
         {
             if (attacker.hasElement(moveElement))
             {
-                damage *= 1.5;
+                damage *= attacker.getAbility().modifyStab(atkCtx, moveCtx, 1.5);
             }
             damage *= effectiveness;
             damage *= effectiveWeather.damageMultiplier(moveElement);
@@ -125,12 +142,19 @@ public class FormulaDamage implements IEffect
 
         if (criticalHit)
         {
-            damage *= CRITICAL_HIT_MULTIPLIER;
+            damage *= attacker.getAbility().modifyCritMultiplier(atkCtx, moveCtx, CRITICAL_HIT_MULTIPLIER);
         }
 
-        if (category == MoveCategory.PHYSICAL && attacker.isBurned())
+        if (category == MoveCategory.PHYSICAL && attacker.getMajorStatus() == MajorStatus.BURNED
+            && !attacker.getAbility().ignoresBurnAttackPenalty())
         {
             damage *= 0.5;
+        }
+
+        damage = attacker.getAbility().modifyOutgoingDamage(atkCtx, moveCtx, damage);
+        if (!battle.canBypassDefenderAbility(attacker, defender))
+        {
+            damage = defender.getAbility().modifyIncomingDamage(defCtx, moveCtx, damage);
         }
 
         if (criticalHit)
@@ -154,7 +178,8 @@ public class FormulaDamage implements IEffect
 
         if (defender.getCurrentHp() == defender.getMaxHp()
             && finalDamage >= defender.getCurrentHp()
-            && defender.getAbility().getSurvivesLethalHit().check(battle))
+            && !battle.canBypassDefenderAbility(attacker, defender)
+            && defender.getAbility().survivesLethalHit(defCtx))
         {
             finalDamage = defender.getMaxHp() - 1;
             endured = true;
@@ -167,6 +192,20 @@ public class FormulaDamage implements IEffect
         if (endured)
         {
             System.out.println("  " + defender.getName() + " endured the hit!");
+        }
+
+        if (finalDamage > 0)
+        {
+            if (!defender.isFainted())
+            {
+                attacker.getAbility().onHitDealt(atkCtx, moveCtx, finalDamage);
+            }
+            boolean makesContact = moveCtx.hasFlag(MoveFlags.MoveFlag.CONTACT)
+                && !attacker.getAbility().overridesContactFalse();
+            if (makesContact && !attacker.isFainted())
+            {
+                defender.getAbility().onContactTaken(defCtx, moveCtx);
+            }
         }
     }
 }

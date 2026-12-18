@@ -1,5 +1,6 @@
 package com.pokemon.effects;
 
+import com.pokemon.abilities.AbilityContext;
 import com.pokemon.api.IEffect;
 import com.pokemon.api.INumber;
 import com.pokemon.api.ITarget;
@@ -34,12 +35,14 @@ public class DirectDamage implements IEffect
     public void apply(Battle battle)
     {
         Battler t = target.resolve(battle);
+        Battler source = t == battle.getAttacker() ? battle.getDefender() : battle.getAttacker();
         int dmg   = (int) Math.max(1, amount.evaluate(battle));
         boolean endured = false;
 
         if (t.getCurrentHp() == t.getMaxHp()
             && dmg >= t.getCurrentHp()
-            && t.getAbility().getSurvivesLethalHit().check(battle))
+            && !battle.canBypassDefenderAbility(source, t)
+            && t.getAbility().survivesLethalHit(new AbilityContext(battle, t, source)))
         {
             dmg = t.getMaxHp() - 1;
             endured = true;
