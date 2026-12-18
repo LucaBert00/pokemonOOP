@@ -2,8 +2,10 @@ package com.pokemon.attempts;
 
 import com.pokemon.api.*;
 import com.pokemon.battle.Battle;
+import com.pokemon.battle.Battler;
 import com.pokemon.conditions.AlwaysHit;
 import com.pokemon.conditions.Probability;
+import com.pokemon.data.MoveFlags;
 
 /**
  * Multi-hit move with a single accuracy roll (scaled by ACC/EVA stages for fixed probabilities).
@@ -17,8 +19,7 @@ public class Combo implements IAttempt
     private final INumber            hits;
     private final IEffect            every;
 
-    public Combo(String animationName, ICondition<Battle> accuracy,
-                 INumber hits, IEffect every)
+    public Combo(String animationName, ICondition<Battle> accuracy, INumber hits, IEffect every)
     {
         this.animationName = animationName;
         this.accuracy      = accuracy != null ? accuracy : AlwaysHit.INSTANCE;
@@ -39,6 +40,15 @@ public class Combo implements IAttempt
     @Override
     public void execute(Battle battle)
     {
+        Battler defender = battle.getDefender();
+        if (!defender.canBeTargetedBy(MoveFlags.forSlug(battle.getCurrentMoveSlug())))
+        {
+            battle.setLastAttemptHit(false);
+            battle.clearLastDamage();
+            System.out.println("  " + defender.getInvulnerabilityState().dodgeMessage(defender));
+            return;
+        }
+
         boolean hit = rollAccuracy(battle);
         battle.setLastAttemptHit(hit);
 

@@ -2,9 +2,11 @@ package com.pokemon.attempts;
 
 import com.pokemon.api.*;
 import com.pokemon.battle.Battle;
+import com.pokemon.battle.Battler;
 import com.pokemon.conditions.AlwaysHit;
 import com.pokemon.conditions.ConditionalCondition;
 import com.pokemon.conditions.Probability;
+import com.pokemon.data.MoveFlags;
 import com.pokemon.effects.NoEffect;
 
 /**
@@ -16,6 +18,7 @@ import com.pokemon.effects.NoEffect;
  * Fixed-chance {@link Probability} accuracy rolls scale by net ACC - EVA stages.
  * {@link AlwaysHit} (guaranteed-hit / {@code accuracy == null}) and dynamic
  * {@link Probability}(INumber) (e.g. OHKO) bypass ACC/EVA stage modifiers.
+ * Opponent-targeted attempts respect semi-invulnerable states via {@link MoveFlags}.
  */
 public class Attempt implements IAttempt
 {
@@ -24,46 +27,73 @@ public class Attempt implements IAttempt
     private final IEffect            onHit;
     private final IEffect            onMiss;
     private final IEffect            after;
+    private final boolean            targetsDefender;
 
     /** Full constructor. A null accuracy condition maps to {@link AlwaysHit#INSTANCE}. */
-    public Attempt(String animationName, ICondition<Battle> accuracy,
-                   IEffect onHit, IEffect onMiss, IEffect after)
+    public Attempt(String animationName,
+                   ICondition<Battle> accuracy,
+                   IEffect onHit,
+                   IEffect onMiss,
+                   IEffect after)
     {
-        this.animationName = animationName;
-        this.accuracy      = accuracy != null ? accuracy : AlwaysHit.INSTANCE;
-        this.onHit         = onHit != null ? onHit : NoEffect.INSTANCE;
-        this.onMiss        = onMiss != null ? onMiss : NoEffect.INSTANCE;
-        this.after         = after != null ? after : NoEffect.INSTANCE;
+        this(animationName, accuracy, onHit, onMiss, after, true);
+    }
+
+    private Attempt(String animationName,
+                    ICondition<Battle> accuracy,
+                    IEffect onHit,
+                    IEffect onMiss,
+                    IEffect after,
+                    boolean targetsDefender)
+    {
+        this.animationName   = animationName;
+        this.accuracy        = accuracy != null ? accuracy : AlwaysHit.INSTANCE;
+        this.onHit           = onHit != null ? onHit : NoEffect.INSTANCE;
+        this.onMiss          = onMiss != null ? onMiss : NoEffect.INSTANCE;
+        this.after           = after != null ? after : NoEffect.INSTANCE;
+        this.targetsDefender = targetsDefender;
     }
 
     /** Convenience constructor — onMiss and after default to NoEffect (Null Object Pattern). */
     public Attempt(String animationName, ICondition<Battle> accuracy, IEffect onHit)
     {
-        this(animationName, accuracy, onHit, NoEffect.INSTANCE, NoEffect.INSTANCE);
+        this(animationName, accuracy, onHit, NoEffect.INSTANCE, NoEffect.INSTANCE, true);
     }
 
     /** Convenience constructor — 100% base accuracy (scaled by ACC/EVA stages). */
     public Attempt(String animationName, IEffect onHit)
     {
-        this(animationName, new Probability<>(1.0), onHit, NoEffect.INSTANCE, NoEffect.INSTANCE);
+        this(animationName, new Probability<>(1.0), onHit, NoEffect.INSTANCE, NoEffect.INSTANCE, true);
     }
 
     /** Full constructor with 100% base accuracy — onMiss and after are explicit. */
     public Attempt(String animationName, IEffect onHit, IEffect onMiss, IEffect after)
     {
-        this(animationName, new Probability<>(1.0), onHit, onMiss, after);
+        this(animationName, new Probability<>(1.0), onHit, onMiss, after, true);
     }
 
-    /** Guaranteed-hit attempt ({@code accuracy == null}): bypasses ACC/EVA stages and consumes no RNG. */
+    /** Guaranteed-hit opponent-targeted attempt ({@code accuracy == null}): bypasses ACC/EVA and consumes no RNG. */
     public static Attempt guaranteed(String animationName, IEffect onHit)
     {
-        return new Attempt(animationName, AlwaysHit.INSTANCE, onHit, NoEffect.INSTANCE, NoEffect.INSTANCE);
+        return new Attempt(animationName, AlwaysHit.INSTANCE, onHit, NoEffect.INSTANCE, NoEffect.INSTANCE, true);
     }
 
-    /** Guaranteed-hit attempt with explicit onMiss and after effects. */
+    /** Guaranteed-hit opponent-targeted attempt with explicit onMiss and after effects. */
     public static Attempt guaranteed(String animationName, IEffect onHit, IEffect onMiss, IEffect after)
     {
-        return new Attempt(animationName, AlwaysHit.INSTANCE, onHit, onMiss, after);
+        return new Attempt(animationName, AlwaysHit.INSTANCE, onHit, onMiss, after, true);
+    }
+
+    /** Self- or field-targeted attempt: guaranteed hit, consumes no RNG, and ignores opponent semi-invulnerability. */
+    public static Attempt selfTargeted(String animationName, IEffect onHit)
+    {
+        return new Attempt(animationName, AlwaysHit.INSTANCE, onHit, NoEffect.INSTANCE, NoEffect.INSTANCE, false);
+    }
+
+    /** Self- or field-targeted attempt with explicit onMiss and after effects. */
+    public static Attempt selfTargeted(String animationName, IEffect onHit, IEffect onMiss, IEffect after)
+    {
+        return new Attempt(animationName, AlwaysHit.INSTANCE, onHit, onMiss, after, false);
     }
 
     private boolean rollAccuracy(Battle battle)
@@ -83,6 +113,20 @@ public class Attempt implements IAttempt
     public void execute(Battle battle)
     {
         System.out.println("  *" + animationName + "*");
+
+        if (targetsDefender)
+        {
+            Battler defender = battle.getDefender();
+            if (!defender.canBeTargetedBy(MoveFlags.forSlug(battle.getCurrentMoveSlug())))
+            {
+                battle.setLastAttemptHit(false);
+                battle.clearLastDamage();
+                System.out.println("  " + defender.getInvulnerabilityState().dodgeMessage(defender));
+                onMiss.apply(battle);
+                after.apply(battle);
+                return;
+            }
+        }
 
         if (rollAccuracy(battle))
         {
