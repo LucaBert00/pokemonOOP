@@ -28,6 +28,7 @@ public class Battle
     private double       lastDamageDealt;
     private MoveCategory lastDamageCategory = MoveCategory.STATUS;
     private Element      currentMoveElement;
+    private String       currentMoveSlug;
     private boolean      lastHitWasCritical = false;
 
     // ── Battle-wide weather ──
@@ -125,6 +126,7 @@ public class Battle
         lastDamageDealt    = 0.0;
         lastDamageCategory = MoveCategory.STATUS;
         currentMoveElement = null;
+        currentMoveSlug    = null;
         lastHitWasCritical = false;
     }
 
@@ -143,6 +145,8 @@ public class Battle
     public void         setLastDamageCategory(MoveCategory c) { lastDamageCategory = Objects.requireNonNull(c, "category must not be null"); }
     public Element      getCurrentMoveElement()               { return currentMoveElement; }
     public void         setCurrentMoveElement(Element e)      { currentMoveElement = e; }
+    public String       getCurrentMoveSlug()                  { return currentMoveSlug; }
+    public void         setCurrentMoveSlug(String slug)       { currentMoveSlug = slug; }
     public boolean      isLastHitWasCritical()                 { return lastHitWasCritical; }
     public void         setLastHitWasCritical(boolean v)       { lastHitWasCritical = v; }
 

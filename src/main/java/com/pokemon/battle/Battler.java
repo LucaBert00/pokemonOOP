@@ -2,11 +2,13 @@ package com.pokemon.battle;
 
 import com.pokemon.abilities.Ability;
 import com.pokemon.api.IMove;
+import com.pokemon.data.MoveFlags.MoveFlag;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Represents a Pokémon in battle.
@@ -39,6 +41,7 @@ public class Battler
     private int sleepTurnsRemaining = 0;
     private int toxicCounter = 0;
     private boolean flinched = false;
+    private PendingAction pendingAction = PendingAction.NONE;
 
     // ── Moves ─────────────────────────────────────────────────────────────────
     /** PP every move slot starts with unless a constructor supplies explicit values. */
@@ -118,6 +121,10 @@ public class Battler
     public void takeDamage(int amount)
     {
         currentHp = Math.max(0, currentHp - amount);
+        if (isFainted())
+        {
+            clearPendingAction();
+        }
     }
 
     public void restoreHp(int amount)
@@ -195,6 +202,10 @@ public class Battler
     public void setCurrentHp(int hp)
     {
         this.currentHp = Math.max(0, Math.min(maxHp, hp));
+        if (isFainted())
+        {
+            clearPendingAction();
+        }
     }
 
     public int getLevel()     { return level; }
@@ -352,11 +363,43 @@ public class Battler
         this.flinched = false;
     }
 
-    /** Resets transient stages, flinch state, and ramp counters when this battler leaves the field. */
+    // ── PendingAction Move Queue (ADR-0004 §5) ───────────────────────────────
+    public PendingAction getPendingAction()
+    {
+        return pendingAction;
+    }
+
+    public boolean hasPendingAction()
+    {
+        return pendingAction.isPresent();
+    }
+
+    public void setPendingAction(PendingAction action)
+    {
+        this.pendingAction = Objects.requireNonNull(action, "action must not be null");
+    }
+
+    public void clearPendingAction()
+    {
+        this.pendingAction = PendingAction.NONE;
+    }
+
+    public InvulnerabilityState getInvulnerabilityState()
+    {
+        return pendingAction.getInvulnerabilityState();
+    }
+
+    public boolean canBeTargetedBy(Set<MoveFlag> moveFlags)
+    {
+        return getInvulnerabilityState().isBypassedBy(moveFlags);
+    }
+
+    /** Resets transient stages, flinch state, pending move queue, and ramp counters on switch-out. */
     public void resetTransientStateOnSwitchOut()
     {
         this.toxicCounter = isBadlyPoisoned() ? 1 : 0;
         clearFlinch();
+        clearPendingAction();
         resetStatStages();
     }
 

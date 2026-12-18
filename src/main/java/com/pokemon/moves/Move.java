@@ -4,12 +4,13 @@ import com.pokemon.api.IAttempt;
 import com.pokemon.api.IMove;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Element;
+import com.pokemon.data.MoveFlags;
 
 /**
  * A named, typed move that delegates its mechanics to an IAttempt.
- * Sets battle.currentMoveElement so FormulaDamage can apply STAB + type chart.
+ * Sets battle.currentMoveElement and battle.currentMoveSlug so FormulaDamage
+ * and semi-invulnerable MoveFlags checks can resolve move metadata without branching.
  */
-
 public class Move implements IMove
 {
     private final String   name;
@@ -40,6 +41,7 @@ public class Move implements IMove
     public void execute(Battle battle)
     {
         battle.setCurrentMoveElement(element);
+        battle.setCurrentMoveSlug(MoveFlags.toSlug(name));
         attempt.execute(battle);
     }
 
