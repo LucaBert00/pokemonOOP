@@ -4,6 +4,8 @@ import com.pokemon.api.*;
 import com.pokemon.attempts.*;
 import com.pokemon.battle.Battle;
 import com.pokemon.battle.Element;
+import com.pokemon.battle.InvulnerabilityState;
+import com.pokemon.battle.PendingAction;
 import com.pokemon.battle.Stat;
 import com.pokemon.battle.Weather;
 import com.pokemon.conditions.*;
@@ -267,7 +269,7 @@ public class MoveRegistry
         // Swords Dance — raises Attack by 2 stages
         curated.put("swords-dance", new Move(
             "Swords Dance", Element.NORMAL,
-            Attempt.guaranteed(
+            Attempt.selfTargeted(
                 "Swords Dance",
                 new StatStageChange(ATK, Stat.ATTACK, 2)
             )
@@ -297,7 +299,7 @@ public class MoveRegistry
         // Recover — restore half max HP
         curated.put("recover", new Move(
             "Recover", Element.NORMAL,
-            Attempt.guaranteed(
+            Attempt.selfTargeted(
                 "Recover",
                 new RestoreHP(ATK,
                     new Product(new MaxHP(ATK), new Exactly(0.5)))
@@ -494,20 +496,57 @@ public class MoveRegistry
 
         curated.put("sunny-day", weatherSetterMove("Sunny Day", Element.FIRE, Weather.SUN));
 
-        curated.put("solar-beam", new Move(
+        INumber solarBeamPower = new ConditionalNumber(
+            new Or<>(new HasWeather(Weather.SUN), new HasWeather(Weather.NONE)),
+            new Exactly(120),
+            new Exactly(60)
+        );
+        IMove solarBeamRelease = new Move(
             "Solar Beam",
             Element.GRASS,
             new Attempt(
                 "Solar Beam",
-                new FormulaDamage(
-                    new ConditionalNumber(
-                        new HasWeather(Weather.SUN),
-                        new Exactly(120),
-                        new Exactly(60)
-                    ),
-                    MoveCategory.SPECIAL
+                new FormulaDamage(solarBeamPower, MoveCategory.SPECIAL)
+            )
+        );
+        curated.put("solar-beam", new Move(
+            "Solar Beam",
+            Element.GRASS,
+            new ConditionalAttempt(
+                new HasWeather(Weather.SUN),
+                new Attempt(
+                    "Solar Beam",
+                    new FormulaDamage(new Exactly(120), MoveCategory.SPECIAL)
+                ),
+                Attempt.selfTargeted(
+                    "Solar Beam",
+                    new QueuePendingAction(
+                        PendingAction.charge(solarBeamRelease),
+                        "took in sunlight!"
+                    )
                 )
             )
+        ));
+
+        // ── Multi-turn Recharge & Semi-Invulnerable moves (ADR-0004 §5 / #57) ──
+
+        curated.put("hyper-beam", rechargeMove("Hyper Beam", Element.NORMAL, MoveCategory.SPECIAL, 150, 0.90));
+
+        curated.put("giga-impact", rechargeMove("Giga Impact", Element.NORMAL, MoveCategory.PHYSICAL, 150, 0.90));
+
+        curated.put("fly", semiInvulnerableMove(
+            "Fly", Element.FLYING, MoveCategory.PHYSICAL, 90, 0.95,
+            InvulnerabilityState.AIRBORNE, "flew up high!"
+        ));
+
+        curated.put("dig", semiInvulnerableMove(
+            "Dig", Element.GROUND, MoveCategory.PHYSICAL, 80, 1.0,
+            InvulnerabilityState.UNDERGROUND, "burrowed its way under the ground!"
+        ));
+
+        curated.put("dive", semiInvulnerableMove(
+            "Dive", Element.WATER, MoveCategory.PHYSICAL, 80, 1.0,
+            InvulnerabilityState.UNDERWATER, "hid underwater!"
         ));
 
         curated.put("struggle", new Move(
@@ -614,7 +653,7 @@ public class MoveRegistry
         return new Move(
             name,
             element,
-            Attempt.guaranteed(name, new RestoreHP(ATK, healAmount))
+            Attempt.selfTargeted(name, new RestoreHP(ATK, healAmount))
         );
     }
 
@@ -625,7 +664,58 @@ public class MoveRegistry
             new Move(
                 name,
                 element,
-                Attempt.guaranteed(name, new SetWeather(targetWeather))
+                Attempt.selfTargeted(name, new SetWeather(targetWeather))
+            )
+        );
+    }
+
+    private static IMove rechargeMove(String name, Element element, MoveCategory category,
+                                      int power, double accuracy)
+    {
+        IMove rechargeAction = new Move(
+            "Recharge",
+            Element.NORMAL,
+            Attempt.selfTargeted("Recharge", Recharge.INSTANCE)
+        );
+        return new Move(
+            name,
+            element,
+            new Attempt(
+                name,
+                new Probability<>(accuracy),
+                new Sequence(
+                    new FormulaDamage(new Exactly(power), category),
+                    new ConditionalEffect(
+                        new Geq(new LastDamageDealt(), 1.0),
+                        new QueuePendingAction(PendingAction.recharge(rechargeAction))
+                    )
+                )
+            )
+        );
+    }
+
+    private static IMove semiInvulnerableMove(String name, Element element, MoveCategory category,
+                                              int power, double accuracy,
+                                              InvulnerabilityState state, String liftOffMessage)
+    {
+        IMove release = new Move(
+            name,
+            element,
+            new Attempt(
+                name,
+                new Probability<>(accuracy),
+                new FormulaDamage(new Exactly(power), category)
+            )
+        );
+        return new Move(
+            name,
+            element,
+            Attempt.selfTargeted(
+                name,
+                new QueuePendingAction(
+                    PendingAction.semiInvulnerable(state, release),
+                    liftOffMessage
+                )
             )
         );
     }
@@ -749,8 +839,10 @@ public class MoveRegistry
     {
         return switch (slug)
         {
-            case "rain-dance", "hail", "blizzard", "morning-sun", "synthesis", "moonlight" -> 5;
-            case "sandstorm", "snowscape", "hurricane" -> 10;
+            case "rain-dance", "hail", "blizzard", "morning-sun", "synthesis", "moonlight",
+                 "hyper-beam", "giga-impact" -> 5;
+            case "sandstorm", "snowscape", "hurricane", "dig", "dive" -> 10;
+            case "fly" -> 15;
             default -> 5;
         };
     }
