@@ -151,7 +151,7 @@ class WeatherTest
     }
 
     @Test
-    void solarBeamUsesDoubledBasePowerInSunUnderFixedSeed()
+    void solarBeamFiresImmediatelyInSunAndChargesInNeutralWeatherUnderFixedSeed()
     {
         IMove solarBeam = MoveRegistry.get("solar-beam");
 
@@ -159,6 +159,10 @@ class WeatherTest
         Battler defender1 = battler("Snorlax", Element.NORMAL, 1000, 1000, 50, 30);
         Battle normalBattle = new Battle(attacker1, defender1, 42L);
         solarBeam.execute(normalBattle);
+        assertEquals(0, 1000 - defender1.getCurrentHp(),
+            "Solar Beam must charge on Turn 1 in neutral weather");
+        assertEquals(PendingAction.Phase.CHARGE, attacker1.getPendingAction().getPhase());
+        attacker1.getPendingAction().getMove().execute(normalBattle);
         int normalDamage = 1000 - defender1.getCurrentHp();
 
         Battler attacker2 = battler("Ninetales", Element.FIRE, 1000, 1000, 50, 100);
@@ -168,8 +172,9 @@ class WeatherTest
         solarBeam.execute(sunBattle);
         int sunDamage = 1000 - defender2.getCurrentHp();
 
-        assertEquals(25, normalDamage);
+        assertEquals(49, normalDamage);
         assertEquals(49, sunDamage);
+        assertEquals(PendingAction.NONE, attacker2.getPendingAction());
     }
 
     @Test
@@ -599,21 +604,35 @@ class WeatherTest
     }
 
     @Test
-    void solarBeamHalvesPowerInAllNonSunWeathers()
+    void solarBeamChargesOutsideSunAndHalvesReleasePowerInNonSunNonNeutralWeathers()
     {
         IMove solarBeam = MoveRegistry.get("solar-beam");
 
         int sunDmg = measureDamage(solarBeam, Weather.SUN);
-        int noneDmg = measureDamage(solarBeam, Weather.NONE);
-        int rainDmg = measureDamage(solarBeam, Weather.RAIN);
-        int sandDmg = measureDamage(solarBeam, Weather.SANDSTORM);
-        int snowDmg = measureDamage(solarBeam, Weather.SNOW);
+        int noneDmg = measureChargedSolarBeamDamage(Weather.NONE);
+        int rainDmg = measureChargedSolarBeamDamage(Weather.RAIN);
+        int sandDmg = measureChargedSolarBeamDamage(Weather.SANDSTORM);
+        int snowDmg = measureChargedSolarBeamDamage(Weather.SNOW);
 
-        assertEquals(49, sunDmg);
-        assertEquals(25, noneDmg);
-        assertEquals(noneDmg, rainDmg);
-        assertEquals(noneDmg, sandDmg);
-        assertEquals(noneDmg, snowDmg);
+        assertEquals(49, sunDmg, "Sun must fire 120-power Solar Beam immediately");
+        assertEquals(49, noneDmg, "Neutral weather release must deal full 120-power damage");
+        assertEquals(25, rainDmg, "Rain must halve Solar Beam release power to 60");
+        assertEquals(25, sandDmg, "Sandstorm must halve Solar Beam release power to 60");
+        assertEquals(25, snowDmg, "Snow must halve Solar Beam release power to 60");
+    }
+
+    private static int measureChargedSolarBeamDamage(Weather weather)
+    {
+        IMove solarBeam = MoveRegistry.get("solar-beam");
+        Battler atk = battler("User", Element.NORMAL, 1000, 1000, 50, 100);
+        Battler def = battler("Target", Element.NORMAL, 1000, 1000, 50, 50);
+        Battle battle = new Battle(atk, def, 42L);
+        battle.setWeather(weather);
+        solarBeam.execute(battle);
+        assertEquals(0, 1000 - def.getCurrentHp(), "Turn 1 must charge in " + weather);
+        assertEquals(PendingAction.Phase.CHARGE, atk.getPendingAction().getPhase());
+        atk.getPendingAction().getMove().execute(battle);
+        return 1000 - def.getCurrentHp();
     }
 
     // ── #56: Weather-Scaled Healing (Morning Sun / Synthesis / Moonlight) ────
@@ -665,8 +684,14 @@ class WeatherTest
         assertEquals(70, atk.getCurrentHp(), "Synthesis under Cloud Nine in SUN must heal 1/2 (60 HP), not 2/3");
 
         int beforeHp = def.getCurrentHp();
-        MoveRegistry.get("solar-beam").execute(suppressedSun);
-        assertEquals(25, beforeHp - def.getCurrentHp(), "Solar Beam under Cloud Nine in SUN must use halved power");
+        IMove solarBeam = MoveRegistry.get("solar-beam");
+        solarBeam.execute(suppressedSun);
+        assertEquals(beforeHp, def.getCurrentHp(),
+            "Solar Beam under Cloud Nine in SUN must charge on Turn 1 (effective weather is NONE)");
+        assertEquals(PendingAction.Phase.CHARGE, atk.getPendingAction().getPhase());
+        atk.getPendingAction().getMove().execute(suppressedSun);
+        assertEquals(49, beforeHp - def.getCurrentHp(),
+            "Cloud Nine must suppress raw SUN on release, dealing full 120-power damage");
 
         // 2. Suppresses Sandstorm EOT chip while still decrementing the 5-turn timer to expiry
         IMove sandstorm = MoveRegistry.get("sandstorm");
