@@ -30,6 +30,7 @@ public class Battle
     private Element      currentMoveElement;
     private String       currentMoveSlug;
     private boolean      lastHitWasCritical = false;
+    private boolean      synchronizeActive = false;
 
     // ── Battle-wide weather ──
     private Weather weather = Weather.NONE;
@@ -128,6 +129,22 @@ public class Battle
         currentMoveElement = null;
         currentMoveSlug    = null;
         lastHitWasCritical = false;
+        synchronizeActive  = false;
+    }
+
+    public boolean isSynchronizeActive() { return synchronizeActive; }
+
+    public void setSynchronizeActive(boolean synchronizeActive)
+    {
+        this.synchronizeActive = synchronizeActive;
+    }
+
+    public boolean canBypassDefenderAbility(Battler attacker, Battler defender)
+    {
+        return attacker != null
+            && defender != null
+            && attacker.getAbility().bypassesDefenderAbility()
+            && defender.getAbility().isIgnorableByMoldBreaker();
     }
 
     // ── Randomness helpers ──

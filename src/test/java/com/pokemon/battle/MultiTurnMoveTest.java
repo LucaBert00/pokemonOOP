@@ -293,7 +293,7 @@ class MultiTurnMoveTest
                 () -> assertTrue(MoveFlags.forMoveName("Sky Uppercut").contains(MoveFlag.HITS_AIRBORNE)),
                 () -> assertTrue(MoveFlags.forMoveName("Earthquake").contains(MoveFlag.HITS_UNDERGROUND)),
                 () -> assertTrue(MoveFlags.forMoveName("Surf").contains(MoveFlag.HITS_UNDERWATER)),
-                () -> assertTrue(MoveFlags.forMoveName("Tackle").isEmpty())
+                () -> assertTrue(MoveFlags.forMoveName("Tackle").contains(MoveFlag.CONTACT))
             );
         }
     }

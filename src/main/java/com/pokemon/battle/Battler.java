@@ -41,6 +41,8 @@ public class Battler
     private int sleepTurnsRemaining = 0;
     private int toxicCounter = 0;
     private boolean flinched = false;
+    private boolean flashFireBoosted = false;
+    private boolean switchedInThisTurn = false;
     private PendingAction pendingAction = PendingAction.NONE;
 
     // ── Moves ─────────────────────────────────────────────────────────────────
@@ -223,25 +225,33 @@ public class Battler
     public int getEffectiveAttack(boolean criticalHit)
     {
         int stage = getStatStage(Stat.ATTACK);
-        return applyStage(attack, criticalHit ? Math.max(0, stage) : stage);
+        double scaled = attack * statStageMultiplier(criticalHit ? Math.max(0, stage) : stage);
+        double modified = ability.modifyEffectiveStat(this, Stat.ATTACK, Weather.NONE, scaled);
+        return Math.max(1, (int) Math.floor(modified));
     }
 
     public int getEffectiveDefense(boolean criticalHit)
     {
         int stage = getStatStage(Stat.DEFENSE);
-        return applyStage(defense, criticalHit ? Math.min(0, stage) : stage);
+        double scaled = defense * statStageMultiplier(criticalHit ? Math.min(0, stage) : stage);
+        double modified = ability.modifyEffectiveStat(this, Stat.DEFENSE, Weather.NONE, scaled);
+        return Math.max(1, (int) Math.floor(modified));
     }
 
     public int getEffectiveSpAttack(boolean criticalHit)
     {
         int stage = getStatStage(Stat.SP_ATTACK);
-        return applyStage(spAttack, criticalHit ? Math.max(0, stage) : stage);
+        double scaled = spAttack * statStageMultiplier(criticalHit ? Math.max(0, stage) : stage);
+        double modified = ability.modifyEffectiveStat(this, Stat.SP_ATTACK, Weather.NONE, scaled);
+        return Math.max(1, (int) Math.floor(modified));
     }
 
     public int getEffectiveSpDefense(boolean criticalHit)
     {
         int stage = getStatStage(Stat.SP_DEFENSE);
-        return applyStage(spDefense, criticalHit ? Math.min(0, stage) : stage);
+        double scaled = spDefense * statStageMultiplier(criticalHit ? Math.min(0, stage) : stage);
+        double modified = ability.modifyEffectiveStat(this, Stat.SP_DEFENSE, Weather.NONE, scaled);
+        return Math.max(1, (int) Math.floor(modified));
     }
 
     /**
@@ -250,8 +260,19 @@ public class Battler
      */
     public int getEffectiveSpeed()
     {
-        int staged = applyStage(speed, getStatStage(Stat.SPEED));
-        return isParalyzed() ? Math.max(1, staged / 2) : staged;
+        return getEffectiveSpeed(Weather.NONE);
+    }
+
+    public int getEffectiveSpeed(Weather effectiveWeather)
+    {
+        Weather w = effectiveWeather == null ? Weather.NONE : effectiveWeather;
+        double scaled = speed * statStageMultiplier(getStatStage(Stat.SPEED));
+        scaled = ability.modifyEffectiveStat(this, Stat.SPEED, w, scaled);
+        if (majorStatus == MajorStatus.PARALYZED)
+        {
+            scaled *= 0.5;
+        }
+        return Math.max(1, (int) Math.floor(scaled));
     }
 
     public int getEffectiveStat(Stat stat)
@@ -306,6 +327,12 @@ public class Battler
         this.sleepTurnsRemaining = 0;
         this.toxicCounter = 0;
     }
+
+    public void clearStatus() { clearMajorStatus(); }
+    public boolean isFlashFireBoosted() { return flashFireBoosted; }
+    public void setFlashFireBoosted(boolean boosted) { this.flashFireBoosted = boosted; }
+    public boolean isSwitchedInThisTurn() { return switchedInThisTurn; }
+    public void setSwitchedInThisTurn(boolean switched) { this.switchedInThisTurn = switched; }
 
     public boolean isParalyzed()     { return majorStatus == MajorStatus.PARALYZED; }
     public boolean isBurned()        { return majorStatus == MajorStatus.BURNED; }
@@ -397,6 +424,8 @@ public class Battler
     /** Resets transient stages, flinch state, pending move queue, and ramp counters on switch-out. */
     public void resetTransientStateOnSwitchOut()
     {
+        this.flashFireBoosted = false;
+        this.switchedInThisTurn = false;
         this.toxicCounter = isBadlyPoisoned() ? 1 : 0;
         clearFlinch();
         clearPendingAction();
