@@ -295,10 +295,11 @@ public final class RosterSelector
     {
         PokemonEntry entry = quickStarters.get(index);
         String tag = excludedFormSlugs.contains(entry.formSlug()) ? " [picked]" : "";
-        return String.format("[%2d] %-12s (%s)%s",
+        return String.format("[%2d] %-12s (%s)%s%s",
             index + 1,
             entry.displayName(),
             formatTypes(entry.types()),
+            formatAbilityTag(entry),
             tag);
     }
 
@@ -337,12 +338,25 @@ public final class RosterSelector
         return 1;
     }
 
-    private static String formatEntrySummary(PokemonEntry entry)
+    private String formatEntrySummary(PokemonEntry entry)
     {
-        return String.format("#%04d %-16s [%s]",
+        return String.format("#%04d %-16s [%s]%s",
             entry.speciesId(),
             entry.displayName(),
-            formatTypes(entry.types()));
+            formatTypes(entry.types()),
+            formatAbilityTag(entry));
+    }
+
+    private String formatAbilityTag(PokemonEntry entry)
+    {
+        if (entry.abilitySlug() == null || entry.abilitySlug().isBlank())
+        {
+            return "";
+        }
+        String name = catalog.findAbility(entry.abilitySlug())
+            .map(com.pokemon.data.AbilityEntry::displayName)
+            .orElse(entry.abilitySlug());
+        return " [" + name + "]";
     }
 
     private static String formatTypes(List<Element> types)

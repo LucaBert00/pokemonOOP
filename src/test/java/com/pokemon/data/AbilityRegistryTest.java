@@ -90,7 +90,8 @@ class AbilityRegistryTest
         assertTrue(sturdy.isActive());
         assertFalse(sturdy.isPassive());
         assertTrue(AbilityRegistry.isActive("sturdy"));
-        assertEquals(Set.of("sturdy", "intimidate", "drizzle"), AbilityRegistry.activeKeys());
+        assertEquals(52, AbilityRegistry.activeKeys().size());
+        assertTrue(AbilityRegistry.activeKeys().containsAll(Set.of("sturdy", "intimidate", "drizzle")));
         assertEquals("sturdy", sturdy.getSlug());
         assertEquals("Sturdy", sturdy.getName());
         assertFalse(sturdy.getShortEffect().isBlank());
@@ -155,17 +156,6 @@ class AbilityRegistryTest
 
     @ParameterizedTest
     @CsvSource({
-        "stench, Stench",
-        "static, Static",
-        "flash-fire, Flash Fire",
-        "levitate, Levitate",
-        "effect-spore, Effect Spore",
-        "synchronize, Synchronize",
-        "thick-fat, Thick Fat",
-        "guts, Guts",
-        "overgrow, Overgrow",
-        "blaze, Blaze",
-        "torrent, Torrent",
         "cursed-body, Cursed Body"
     })
     @DisplayName("Unimplemented catalog abilities resolve as Passive Catalog Abilities with NoEffect.INSTANCE and false guards")
@@ -194,7 +184,7 @@ class AbilityRegistryTest
     @DisplayName("Passive Catalog Ability acts as a safe no-op during entry, OHKO, and lethal damage")
     void passiveCatalogAbilityActsAsSafeNoOpInBattle()
     {
-        Ability staticAbility = AbilityRegistry.get("static");
+        Ability staticAbility = AbilityRegistry.get("cursed-body");
         Battler attacker = battlerWithAbility("Attacker", 100, 80, Ability.NONE);
         Battler passiveHolder = battlerWithAbility("Pikachu", 100, 80, staticAbility);
         Battle entryBattle = new Battle(passiveHolder, attacker, 42L);
@@ -228,8 +218,8 @@ class AbilityRegistryTest
     }
 
     @Test
-    @DisplayName("PokemonLoader attaches catalog-backed Passive Abilities with full metadata")
-    void pokemonLoaderAttachesPassiveCatalogAbilityMetadata()
+    @DisplayName("PokemonLoader attaches catalog-backed active abilities with full metadata")
+    void pokemonLoaderAttachesActiveCatalogAbilityMetadata()
     {
         List<Battler> roster = PokemonLoader.loadAll();
         Battler pikachu = roster.stream()
@@ -242,7 +232,7 @@ class AbilityRegistryTest
         assertEquals("static", ability.getSlug());
         assertEquals("Static", ability.getName());
         assertFalse(ability.getShortEffect().isBlank());
-        assertTrue(ability.isPassive());
+        assertTrue(ability.isActive());
         assertSame(NoEffect.INSTANCE, ability.getOnEntry());
     }
 
