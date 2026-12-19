@@ -28,15 +28,15 @@ additions needed to make it playable.
 | Build | Maven (`pom.xml`), self-contained shaded executable JAR (`maven-shade-plugin` `3.6.0`) |
 | Entry point | `com.pokemon.Main` (with `RosterSelector` and `BattleEngine`) |
 | Data | `src/main/resources/data/{pokemon,moves,abilities}.json` (1,025 Pokémon Forms, 920 moves — 327 playable, 315 abilities); sync-time-only `data/curated-overrides.json` |
-| Registries | `MoveRegistry` (920 cataloged kebab-case moves via `MoveCompiler`: 52 `CURATED` overrides + 275 `COMPILED` moves = 327 playable, plus inert `UNSUPPORTED` fallbacks), `AbilityRegistry` (315 cataloged kebab-case abilities from `abilities.json`: 52 Active Abilities + 263 Passive Catalog Abilities) |
+| Registries | `MoveRegistry` (920 cataloged kebab-case moves via `MoveCompiler`: 52 `CURATED` overrides + 275 `COMPILED` moves = 327 playable, plus inert `UNSUPPORTED` fallbacks), `AbilityRegistry` (315 cataloged kebab-case abilities from `abilities.json`: 215 Fase 6 Active Abilities + 100 Fase 7+ Passive Catalog Abilities) |
 | Dependencies | `com.google.code.gson:gson` (`2.11.0`) as the sole runtime dependency; JUnit 5 (`5.14.2`) is `test`-scoped |
-| Tests | 28 JUnit 5 classes, 254 passing tests (`mvn test`) |
+| Tests | 29 JUnit 5 classes, 273 passing tests (`mvn test`) |
 
 ## Build and run (GitHub Codespaces / bash)
 
 ```bash
 mvn -q compile                                                               # fast check
-mvn test                                                                     # 28 classes, 254 tests (100% offline)
+mvn test                                                                     # 29 classes, 273 tests (100% offline)
 mvn -q clean package                                                         # shaded uber-JAR
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar                                 # interactive offline play
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42                       # deterministic battle
@@ -273,6 +273,13 @@ Add a `PokemonEntry` object to `src/main/resources/data/pokemon.json` (or regene
 - Combat attempts, damage, stat changes, entry, switching and end-of-round processing invoke the hooks. `Battle.canBypassDefenderAbility` provides the Mold Breaker bypass seam for abilities marked `ignorableByMoldBreaker`. Mold Breaker itself remains a passive catalog entry.
 - `MoveFlags` records `CONTACT` for the supplied move table. `RosterSelector` and the battle HUD display ability names. The registry binds 52 active abilities and 263 passive catalog abilities. Of the 16 quick-pick starters, 14 have active abilities. Cursed Body and Hyper Cutter remain passive in the supplied registry.
 - `HolderAwareAbilityTest` covers mirrored holders, hook families, contact, and CLI display. The complete suite passes 254 tests across 28 test classes. The shaded JAR and seeded offline smoke battle also passed.
+
+### Fase 6 Complete Ability Catalog Coverage (`#59`)
+
+- **215 Active / 100 Passive partition (ADR-0005):** `AbilityRegistry` activates **215 Fase 6 Active Abilities** across all 10 ADR-0005 hook families (15 of 16 quick-pick starters active; only Gengar's `cursed-body` stays Fase 7+ Passive), and leaves **100 Fase 7+ Passive Abilities** as neutral `Ability.passive(...)` entries. `own-tempo` remains active (blocking Intimidate per `#58` `HolderAwareAbilityTest`) while Doubles-only redirection `propeller-tail` stays passive to preserve the exact 215/100 split; `soundproof`, `bulletproof`, and `damp` are promoted via `MoveFlags`.
+- **Extended `Ability.Builder` & engine seams:** Added holder-aware priority/action-gate (`modifyPriority`, `blocksIncomingPriority`, `canActThisTurn`, `actsLastInBracket`), element-rewrite (`modifyMoveElement`), crit-stage/crit-block (`modifyCritStage`, `blocksCrit`), accuracy/evasion bypass (`bypassesAccuracy`, `ignoresEvasion`, `ignoresTypeImmunity`, `ignoresStatusTypeImmunity`), Unaware stage-ignore (`ignoresTargetStatStages`, `ignoresAttackerStatStages`), indirect/recoil/drain/explosion guards, secondary-chance/suppression (`secondaryChanceMultiplier`, `blocksSecondaryEffects`, `suppressesSecondaryEffects`), stat-stage transform/reaction (`modifyStatStageDelta`, `onStatDrop`, `onFlinch`), and on-hit/on-KO/on-faint hooks with zero per-ability subclasses and zero `com.pokemon.api` changes. `Battle` adds a `mirrorArmorActive` reentrancy guard (matching `synchronizeActive`); `Battler` adds transient `turnsOnField`, `actedThisTurn`, `oncePerBattleAbilityUsed`, `getEffectiveStatIgnoringStages`, and `spendPp(IMove, int)`. `Ability.weatherSuppressing(...)` is preserved for compatibility.
+- **Complete `MoveFlags` (`schemaVersion: 1`):** Populated all canonical flag categories (`CONTACT`, `PUNCH`, `BITE`, `SLICING`, `AURA_PULSE`, `SOUND`, `WIND`, `RECOIL`, `BULLET_BALL_BOMB`, `EXPLOSION`, `POWDER_SPORE`, `HEALING`, plus semi-invulnerable counters) and status/secondary slug sets derived from `moves.json`.
+- **Tests:** Updated `AbilityRegistryTest` (215 active keys; passive fixture moved from `wonder-guard` to `cursed-body`) and added `CatalogAbilityCoverageTest`. Full suite is **29 JUnit 5 classes / 273 passing tests** (`mvn test`); `mvn -q clean package` and offline `--seed 42` smoke battle succeed.
 
 ## Reading order
 
