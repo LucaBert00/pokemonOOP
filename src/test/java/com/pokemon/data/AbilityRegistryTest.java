@@ -90,7 +90,7 @@ class AbilityRegistryTest
         assertTrue(sturdy.isActive());
         assertFalse(sturdy.isPassive());
         assertTrue(AbilityRegistry.isActive("sturdy"));
-        assertEquals(52, AbilityRegistry.activeKeys().size());
+        assertEquals(215, AbilityRegistry.activeKeys().size());
         assertTrue(AbilityRegistry.activeKeys().containsAll(Set.of("sturdy", "intimidate", "drizzle")));
         assertEquals("sturdy", sturdy.getSlug());
         assertEquals("Sturdy", sturdy.getName());
@@ -253,10 +253,10 @@ class AbilityRegistryTest
                   "shortEffect": "Survives lethal hits from full HP."
                 },
                 {
-                  "id": 25,
-                  "slug": "wonder-guard",
-                  "displayName": "Wonder Guard",
-                  "shortEffect": "Only supereffective moves will hit."
+                  "id": 130,
+                  "slug": "cursed-body",
+                  "displayName": "Cursed Body",
+                  "shortEffect": "May disable a move used on the Pokémon."
                 }
               ]
             }
@@ -270,12 +270,12 @@ class AbilityRegistryTest
         assertTrue(sturdy.isActive());
         assertEquals("Survives lethal hits from full HP.", sturdy.getShortEffect());
 
-        Ability wonderGuard = loaded.get("wonder-guard");
-        assertNotNull(wonderGuard);
-        assertTrue(wonderGuard.isPassive());
-        assertEquals("wonder-guard", wonderGuard.getSlug());
-        assertEquals("Wonder Guard", wonderGuard.getName());
-        assertEquals("Only supereffective moves will hit.", wonderGuard.getShortEffect());
-        assertSame(NoEffect.INSTANCE, wonderGuard.getOnEntry());
+        Ability cursedBody = loaded.get("cursed-body");
+        assertNotNull(cursedBody);
+        assertTrue(cursedBody.isPassive());
+        assertEquals("cursed-body", cursedBody.getSlug());
+        assertEquals("Cursed Body", cursedBody.getName());
+        assertEquals("May disable a move used on the Pokémon.", cursedBody.getShortEffect());
+        assertSame(NoEffect.INSTANCE, cursedBody.getOnEntry());
     }
 }
