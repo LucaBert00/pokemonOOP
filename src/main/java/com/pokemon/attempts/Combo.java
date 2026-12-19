@@ -78,7 +78,10 @@ public class Combo implements IAttempt
 
         if (hit)
         {
-            int hitCount = (int) Math.max(1, hits.evaluate(battle));
+            int hitCount = (battle.getAttacker().getAbility().forcesMaxMultiHits()
+                && hits instanceof com.pokemon.numbers.Weighted)
+                ? 5
+                : (int) Math.max(1, hits.evaluate(battle));
             int appliedHits = 0;
 
             for (int i = 0; i < hitCount; i++)

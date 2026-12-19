@@ -102,18 +102,40 @@ public class Attempt implements IAttempt
 
     private boolean rollAccuracy(Battle battle)
     {
+        Battler attacker = battle.getAttacker();
+        Battler defender = battle.getDefender();
+        Element element = battle.getCurrentMoveElement() != null ? battle.getCurrentMoveElement() : Element.NORMAL;
+        MoveContext move = new MoveContext(battle.getCurrentMoveSlug(), element, MoveCategory.STATUS,
+            0.0, MoveFlags.forSlug(battle.getCurrentMoveSlug()));
+        AbilityContext atkCtx = new AbilityContext(battle, attacker, defender);
+        AbilityContext defCtx = new AbilityContext(battle, defender, attacker);
+
+        if (attacker.getAbility().bypassesAccuracy(atkCtx, move)
+            || defender.getAbility().bypassesAccuracy(defCtx, move))
+        {
+            return true;
+        }
+
         ICondition<Battle> effectiveAccuracy = accuracy instanceof ConditionalCondition<Battle> conditional
             ? conditional.resolve(battle)
             : accuracy;
         if (effectiveAccuracy instanceof Probability<Battle> probability && probability.isFixedChance())
         {
-            Battler attacker = battle.getAttacker();
-            Battler defender = battle.getDefender();
-            double scale = attacker.getAccuracyMultiplierAgainst(defender);
-            Element element = battle.getCurrentMoveElement() != null ? battle.getCurrentMoveElement() : Element.NORMAL;
-            MoveContext move = new MoveContext(battle.getCurrentMoveSlug(), element, MoveCategory.STATUS,
-                0.0, MoveFlags.forSlug(battle.getCurrentMoveSlug()));
-            scale = attacker.getAbility().modifyAccuracy(new AbilityContext(battle, attacker, defender), move, scale);
+            int accStage = (!battle.canBypassDefenderAbility(attacker, defender)
+                && defender.getAbility().ignoresAttackerStatStages(defCtx))
+                ? 0
+                : attacker.getStatStage(com.pokemon.battle.Stat.ACCURACY);
+            int evaStage = (attacker.getAbility().ignoresEvasion(atkCtx)
+                || attacker.getAbility().ignoresTargetStatStages(atkCtx))
+                ? 0
+                : defender.getStatStage(com.pokemon.battle.Stat.EVASION);
+            int net = Math.max(-6, Math.min(6, accStage - evaStage));
+            double scale = net >= 0 ? (3.0 + net) / 3.0 : 3.0 / (3.0 - net);
+            scale = attacker.getAbility().modifyAccuracy(atkCtx, move, scale);
+            if (!battle.canBypassDefenderAbility(attacker, defender))
+            {
+                scale = defender.getAbility().modifyAccuracy(defCtx, move, scale);
+            }
             return probability.checkScaled(battle, scale);
         }
         return effectiveAccuracy.check(battle);
