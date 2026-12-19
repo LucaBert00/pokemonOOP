@@ -43,6 +43,9 @@ public class Battler
     private boolean flinched = false;
     private boolean flashFireBoosted = false;
     private boolean switchedInThisTurn = false;
+    private int     turnsOnField             = 0;
+    private boolean actedThisTurn            = false;
+    private boolean oncePerBattleAbilityUsed = false;
     private PendingAction pendingAction = PendingAction.NONE;
 
     // ── Moves ─────────────────────────────────────────────────────────────────
@@ -334,6 +337,28 @@ public class Battler
     public boolean isSwitchedInThisTurn() { return switchedInThisTurn; }
     public void setSwitchedInThisTurn(boolean switched) { this.switchedInThisTurn = switched; }
 
+    public int     getTurnsOnField()                { return turnsOnField; }
+    public void    incrementTurnsOnField()          { this.turnsOnField++; }
+    public boolean hasActedThisTurn()               { return actedThisTurn; }
+    public void    setActedThisTurn(boolean acted)  { this.actedThisTurn = acted; }
+    public boolean isOncePerBattleAbilityUsed()     { return oncePerBattleAbilityUsed; }
+    public void    markOncePerBattleAbilityUsed()   { this.oncePerBattleAbilityUsed = true; }
+
+    public int getEffectiveStatIgnoringStages(Stat stat, Weather weather)
+    {
+        int base = switch (stat)
+        {
+            case ATTACK     -> attack;
+            case DEFENSE    -> defense;
+            case SP_ATTACK  -> spAttack;
+            case SP_DEFENSE -> spDefense;
+            case SPEED      -> speed;
+            default         -> throw new IllegalArgumentException("Not a numeric battle stat: " + stat);
+        };
+        double modified = ability.modifyEffectiveStat(this, stat, weather, base);
+        return Math.max(1, (int) Math.floor(modified));
+    }
+
     public boolean isParalyzed()     { return majorStatus == MajorStatus.PARALYZED; }
     public boolean isBurned()        { return majorStatus == MajorStatus.BURNED; }
     public boolean isFrozen()        { return majorStatus == MajorStatus.FROZEN; }
@@ -424,6 +449,8 @@ public class Battler
     /** Resets transient stages, flinch state, pending move queue, and ramp counters on switch-out. */
     public void resetTransientStateOnSwitchOut()
     {
+        this.turnsOnField  = 0;
+        this.actedThisTurn = false;
         this.flashFireBoosted = false;
         this.switchedInThisTurn = false;
         this.toxicCounter = isBadlyPoisoned() ? 1 : 0;
@@ -459,10 +486,19 @@ public class Battler
      */
     public void spendPp(IMove move)
     {
-        int slot = moves.indexOf(move);
-        if (slot >= 0 && currentPp.get(slot) > 0)
+        spendPp(move, 1);
+    }
+
+    public void spendPp(IMove move, int amount)
+    {
+        if (amount <= 0)
         {
-            currentPp.set(slot, currentPp.get(slot) - 1);
+            return;
+        }
+        int slot = moves.indexOf(move);
+        if (slot >= 0)
+        {
+            currentPp.set(slot, Math.max(0, currentPp.get(slot) - amount));
         }
     }
 

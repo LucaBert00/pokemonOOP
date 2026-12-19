@@ -31,6 +31,7 @@ public class Battle
     private String       currentMoveSlug;
     private boolean      lastHitWasCritical = false;
     private boolean      synchronizeActive = false;
+    private boolean      mirrorArmorActive = false;
 
     // ── Battle-wide weather ──
     private Weather weather = Weather.NONE;
@@ -130,6 +131,7 @@ public class Battle
         currentMoveSlug    = null;
         lastHitWasCritical = false;
         synchronizeActive  = false;
+        mirrorArmorActive  = false;
     }
 
     public boolean isSynchronizeActive() { return synchronizeActive; }
@@ -137,6 +139,13 @@ public class Battle
     public void setSynchronizeActive(boolean synchronizeActive)
     {
         this.synchronizeActive = synchronizeActive;
+    }
+
+    public boolean isMirrorArmorActive() { return mirrorArmorActive; }
+
+    public void setMirrorArmorActive(boolean mirrorArmorActive)
+    {
+        this.mirrorArmorActive = mirrorArmorActive;
     }
 
     public boolean canBypassDefenderAbility(Battler attacker, Battler defender)
