@@ -33,6 +33,28 @@ public class ConditionalEffect implements IEffect
     @Override
     public void apply(Battle battle)
     {
+        if (condition instanceof com.pokemon.conditions.Probability<Battle> prob && prob.isFixedChance())
+        {
+            com.pokemon.battle.Battler attacker = battle.getAttacker();
+            com.pokemon.battle.Battler defender = battle.getDefender();
+            com.pokemon.abilities.AbilityContext atkCtx = new com.pokemon.abilities.AbilityContext(battle, attacker, defender);
+            com.pokemon.abilities.AbilityContext defCtx = new com.pokemon.abilities.AbilityContext(battle, defender, attacker);
+            if (attacker.getAbility().suppressesSecondaryEffects(atkCtx))
+            {
+                onFail.apply(battle);
+                return;
+            }
+            if (!battle.canBypassDefenderAbility(attacker, defender)
+                && defender.getAbility().blocksSecondaryEffects(defCtx))
+            {
+                onFail.apply(battle);
+                return;
+            }
+            double mult = attacker.getAbility().getSecondaryChanceMultiplier();
+            boolean passed = (mult == 1.0) ? prob.check(battle) : prob.checkScaled(battle, mult);
+            if (passed) { onPass.apply(battle); } else { onFail.apply(battle); }
+            return;
+        }
         if (condition.check(battle))
         {
             onPass.apply(battle);

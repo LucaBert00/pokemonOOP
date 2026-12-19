@@ -33,5 +33,6 @@ public class Flinch implements IEffect {
             return;
         }
         resolved.setFlinched(true);
+        resolved.getAbility().onFlinch(new AbilityContext(battle, resolved, source));
     }
 }

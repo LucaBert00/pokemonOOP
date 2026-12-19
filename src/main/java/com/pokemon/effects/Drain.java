@@ -33,12 +33,23 @@ public class Drain implements IEffect
             return;
         }
         Battler beneficiary = target.resolve(battle);
+        Battler victim = beneficiary == battle.getAttacker() ? battle.getDefender() : battle.getAttacker();
+        int requested = Math.max(1, (int) Math.floor(dealt * fraction.evaluate(battle)));
+        if (victim.getAbility().invertsDrain(new com.pokemon.abilities.AbilityContext(battle, victim, beneficiary)))
+        {
+            if (!beneficiary.getAbility().blocksIndirectDamage(
+                new com.pokemon.abilities.AbilityContext(battle, beneficiary, victim)))
+            {
+                beneficiary.takeDamage(requested);
+                System.out.println("  " + beneficiary.getName() + " sucked up the liquid ooze! (-" + requested + " HP)");
+            }
+            return;
+        }
         int missingHp = beneficiary.getMaxHp() - beneficiary.getCurrentHp();
         if (missingHp <= 0)
         {
             return;
         }
-        int requested = Math.max(1, (int) Math.floor(dealt * fraction.evaluate(battle)));
         int actual = Math.min(missingHp, requested);
         if (actual <= 0)
         {

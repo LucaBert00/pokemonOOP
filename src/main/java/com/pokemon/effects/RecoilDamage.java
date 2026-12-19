@@ -31,6 +31,15 @@ public class RecoilDamage implements IEffect
         {
             return;
         }
+        if (!"struggle".equals(battle.getCurrentMoveSlug()))
+        {
+            Battler opp = t == battle.getAttacker() ? battle.getDefender() : battle.getAttacker();
+            com.pokemon.abilities.AbilityContext ctx = new com.pokemon.abilities.AbilityContext(battle, t, opp);
+            if (t.getAbility().blocksRecoil(ctx) || t.getAbility().blocksIndirectDamage(ctx))
+            {
+                return;
+            }
+        }
         double raw = amount.evaluate(battle);
         if (raw <= 0.0)
         {
