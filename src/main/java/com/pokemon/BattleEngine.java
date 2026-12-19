@@ -120,6 +120,8 @@ public class BattleEngine
 
         while (!playerParty.isDefeated() && !cpuParty.isDefeated())
         {
+            player.setActedThisTurn(false);
+            cpu.setActedThisTurn(false);
             System.out.println("\n  ─── Turn " + turnNumber + " ───");
 
             // Simultaneous blind selection: auto-commit queued PendingAction without prompting or allowing switch
@@ -207,6 +209,10 @@ public class BattleEngine
             if (attacker.getSleepTurnsRemaining() > 0)
             {
                 attacker.decrementSleepTurns();
+                if (attacker.getAbility().halvesSleepDuration() && attacker.getSleepTurnsRemaining() > 0)
+                {
+                    attacker.decrementSleepTurns();
+                }
                 if (fromPending)
                 {
                     attacker.clearPendingAction();
@@ -265,6 +271,18 @@ public class BattleEngine
             }
         }
 
+        Battler defender = battle.getDefender();
+        AbilityContext atkCtx = new AbilityContext(battle, attacker, defender);
+        if (!attacker.getAbility().canActThisTurn(atkCtx))
+        {
+            if (fromPending)
+            {
+                attacker.clearPendingAction();
+            }
+            System.out.println("  " + attacker.getName() + " is loafing around!");
+            return;
+        }
+
         if (fromPending)
         {
             // Clear before executing so InvulnerabilityState returns to NONE and Turn-2 effects cannot loop
@@ -277,8 +295,37 @@ public class BattleEngine
         else
         {
             System.out.println(attacker.getName() + " used " + moveName(move) + "!");
-            attacker.spendPp(move);
+            int ppCost = 1 + defender.getAbility().getExtraPpCost();
+            attacker.spendPp(move, ppCost);
         }
+
+        String slug = com.pokemon.data.MoveFlags.toSlug(moveName(move));
+        com.pokemon.abilities.MoveContext mCtx = new com.pokemon.abilities.MoveContext(
+            slug,
+            battle.getCurrentMoveElement() != null ? battle.getCurrentMoveElement() : com.pokemon.battle.Element.NORMAL,
+            com.pokemon.data.MoveFlags.isStatusMoveSlug(slug)
+                ? com.pokemon.effects.MoveCategory.STATUS
+                : com.pokemon.effects.MoveCategory.PHYSICAL,
+            0.0,
+            com.pokemon.data.MoveFlags.forSlug(slug));
+        int effPriority = attacker.getAbility().modifyPriority(atkCtx, mCtx, move.priority());
+        if (effPriority > 0 && !battle.canBypassDefenderAbility(attacker, defender)
+            && defender.getAbility().blocksIncomingPriority(new AbilityContext(battle, defender, attacker), mCtx, effPriority))
+        {
+            System.out.println("  " + defender.getName() + "'s " + defender.getAbility().getName()
+                + " blocked the priority move!");
+            attacker.setActedThisTurn(true);
+            return;
+        }
+        if (mCtx.hasFlag(com.pokemon.data.MoveFlags.MoveFlag.EXPLOSION)
+            && (attacker.getAbility().blocksExplosion(atkCtx)
+                || defender.getAbility().blocksExplosion(new AbilityContext(battle, defender, attacker))))
+        {
+            System.out.println("  Damp prevents the use of explosive moves!");
+            attacker.setActedThisTurn(true);
+            return;
+        }
+        attacker.setActedThisTurn(true);
 
         Battler defenderBefore = battle.getDefender();
         move.execute(battle);
@@ -444,6 +491,11 @@ public class BattleEngine
                 {
                     return;
                 }
+                Battler opp = ticker == player ? cpu : player;
+                if (ticker.getAbility().blocksIndirectDamage(new AbilityContext(battle, ticker, opp)))
+                {
+                    continue;
+                }
                 int dmg = Math.max(1, ticker.getMaxHp() / 16);
                 ticker.takeDamage(dmg);
                 System.out.println("  " + effectiveWeather.chipMessage(ticker, dmg));
@@ -482,7 +534,7 @@ public class BattleEngine
             {
                 return;
             }
-            applyResidualDamage(ticker);
+            applyResidualDamage(battle, ticker);
         }
 
         if (!playerParty.isDefeated() && !cpuParty.isDefeated())
@@ -503,14 +555,21 @@ public class BattleEngine
         }
         player.setSwitchedInThisTurn(false);
         cpu.setSwitchedInThisTurn(false);
+        if (!player.isFainted()) { player.incrementTurnsOnField(); }
+        if (!cpu.isFainted())    { cpu.incrementTurnsOnField(); }
     }
 
-    private void applyResidualDamage(Battler battler)
+    private void applyResidualDamage(Battle battle, Battler battler)
     {
         if ((battler.isPoisoned() || battler.isBadlyPoisoned()) && battler.getAbility().invertsPoisonDamage())
         {
             battler.restoreHp(Math.max(1, battler.getMaxHp() / 8));
             System.out.println("  " + battler.getName() + " restored HP using its " + battler.getAbility().getName() + "!");
+            return;
+        }
+        Battler opp = battler == player ? cpu : player;
+        if (battler.getAbility().blocksIndirectDamage(new AbilityContext(battle, battler, opp)))
+        {
             return;
         }
         if (battler.isBurned())
