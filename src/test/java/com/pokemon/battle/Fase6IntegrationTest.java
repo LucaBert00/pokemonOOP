@@ -453,4 +453,48 @@ class Fase6IntegrationTest {
             assertTrue(normalBurned, "Flamethrower's 10% secondary burn should trigger on a non-Fire target across 100 seeds");
         }
     }
+
+    @Nested
+    @DisplayName("5. Contact vs. Non-Contact Ability Boundary (MoveFlags)")
+    class ContactBoundary {
+
+        @Test
+        @DisplayName("Tackle triggers Static while non-contact Flamethrower and Thunderbolt never do")
+        void tackleTriggersStaticWhileNonContactMovesNeverDo() {
+            assertTrue(MoveFlags.hasFlag("tackle", MoveFlag.CONTACT));
+            assertFalse(MoveFlags.hasFlag("flamethrower", MoveFlag.CONTACT));
+            assertFalse(MoveFlags.hasFlag("thunderbolt", MoveFlag.CONTACT));
+
+            Battler pikachu = battler(
+                "Pikachu", List.of(Element.ELECTRIC), 2000, 55, 80, 50, 80, 90,
+                List.of(idleMove()), AbilityRegistry.get("static")
+            );
+
+            boolean paralyzedByTackle = false;
+            for (long seed = 0; seed < 60 && !paralyzedByTackle; seed++) {
+                Battler contactUser = battler(
+                    "Eevee", List.of(Element.NORMAL), 300, 55, 50, 45, 65, 55,
+                    List.of(MoveRegistry.get("tackle")), Ability.NONE
+                );
+                MoveRegistry.get("tackle").execute(new Battle(contactUser, pikachu, seed));
+                paralyzedByTackle = contactUser.isParalyzed();
+            }
+            assertTrue(paralyzedByTackle, "Contact move Tackle must trigger Static paralysis");
+
+            for (IMove nonContact : List.of(MoveRegistry.get("flamethrower"), MoveRegistry.get("thunderbolt"))) {
+                Battler nonContactUser = battler(
+                    "Porygon", List.of(Element.NORMAL), 300, 60, 70, 85, 75, 40,
+                    List.of(nonContact), Ability.NONE
+                );
+                for (long seed = 0; seed < 40; seed++) {
+                    nonContact.execute(new Battle(nonContactUser, pikachu, seed));
+                }
+                assertEquals(
+                    MajorStatus.NONE,
+                    nonContactUser.getMajorStatus(),
+                    "Non-contact move must never trigger Static"
+                );
+            }
+        }
+    }
 }
