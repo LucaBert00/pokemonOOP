@@ -115,10 +115,12 @@ class PokemonLoaderTest
         }
 
         // struggle is the exhausted-PP fallback; weather-only additions (rain-dance/sandstorm/hail/snowscape)
-        // are curated compiler overrides rather than Fase 4 starter-only slots.
+        // and Fase 6 curated unique additions (seismic-toss/night-shade/mirror-coat) are curated compiler
+        // overrides rather than starter-only slots in data/pokemon.json.
         Set<String> excludedFromReachability = Set.of(
             "struggle", "rain-dance", "sandstorm", "hail", "snowscape",
-            "blizzard", "hurricane", "morning-sun", "synthesis", "moonlight"
+            "blizzard", "hurricane", "morning-sun", "synthesis", "moonlight",
+            "seismic-toss", "night-shade", "mirror-coat"
         );
         List<String> missingKeys = MoveRegistry.curatedKeys().stream()
             .filter(key -> !excludedFromReachability.contains(key))
