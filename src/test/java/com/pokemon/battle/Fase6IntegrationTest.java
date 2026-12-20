@@ -380,4 +380,77 @@ class Fase6IntegrationTest {
             assertTrue(turn3.contains("What will Pidgeot do?"), "Turn 3 must prompt again after PendingAction cleared:\n" + turn3);
         }
     }
+
+    @Nested
+    @DisplayName("4. Recoil Attribution + Counter & Secondary Status Type-Immunity")
+    class RecoilCounterAndStatusImmunity {
+
+        @Test
+        @DisplayName("Double-Edge recoil preserves LastDamageDealt so Counter reflects exact 2x hit damage")
+        void doubleEdgeRecoilPreservesCounterAttribution() {
+            IMove doubleEdge = MoveRegistry.get("double-edge");
+            IMove counter = MoveRegistry.get("counter");
+
+            Battler tauros = battler(
+                "Tauros", List.of(Element.NORMAL), 600, 100, 95, 40, 70, 110,
+                List.of(doubleEdge), Ability.NONE
+            );
+            Battler snorlax = battler(
+                "Snorlax", List.of(Element.NORMAL), 600, 80, 90, 65, 110, 30,
+                List.of(counter), Ability.NONE
+            );
+
+            Battle battle = new Battle(tauros, snorlax, 42L);
+            doubleEdge.execute(battle);
+
+            int hitDamage = 600 - snorlax.getCurrentHp();
+            int recoilTaken = 600 - tauros.getCurrentHp();
+            assertTrue(hitDamage > 0, "Double-Edge must deal positive physical damage");
+            assertTrue(recoilTaken > 0, "Double-Edge must apply self-recoil damage");
+            assertEquals(hitDamage, battle.getLastDamageDealt(), "Recoil must not overwrite LastDamageDealt");
+            assertEquals(MoveCategory.PHYSICAL, battle.getLastDamageCategory());
+
+            battle.flipTurn();
+            int taurosHpBeforeCounter = tauros.getCurrentHp();
+            counter.execute(battle);
+            assertEquals(
+                hitDamage * 2,
+                taurosHpBeforeCounter - tauros.getCurrentHp(),
+                "Counter must reflect exact 2x physical hit damage, not 2x recoil"
+            );
+        }
+
+        @Test
+        @DisplayName("Flamethrower secondary burn is blocked on Fire-types while still burning non-Fire targets")
+        void flamethrowerSecondaryBurnBlockedOnFireType() {
+            IMove flamethrower = MoveRegistry.get("flamethrower");
+            Battler attacker = battler(
+                "Charizard", List.of(Element.FIRE, Element.FLYING), 300, 84, 78, 109, 85, 100,
+                List.of(flamethrower), Ability.NONE
+            );
+
+            boolean normalBurned = false;
+            for (long seed = 0; seed < 100; seed++) {
+                Battler fireDefender = battler(
+                    "Arcanine", List.of(Element.FIRE), 500, 110, 80, 100, 80, 95,
+                    List.of(idleMove()), Ability.NONE
+                );
+                flamethrower.execute(new Battle(attacker, fireDefender, seed));
+                assertTrue(fireDefender.getCurrentHp() < 500, "Flamethrower must still deal damage to Fire-type");
+                assertFalse(fireDefender.isBurned(), "Fire-type target must never be burned by Flamethrower (seed " + seed + ")");
+
+                if (!normalBurned) {
+                    Battler normalDefender = battler(
+                        "Snorlax", List.of(Element.NORMAL), 500, 110, 65, 65, 110, 30,
+                        List.of(idleMove()), Ability.NONE
+                    );
+                    flamethrower.execute(new Battle(attacker, normalDefender, seed));
+                    if (normalDefender.isBurned()) {
+                        normalBurned = true;
+                    }
+                }
+            }
+            assertTrue(normalBurned, "Flamethrower's 10% secondary burn should trigger on a non-Fire target across 100 seeds");
+        }
+    }
 }
