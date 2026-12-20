@@ -19,7 +19,7 @@ changing the model, and the two transcript files when a behaviour needs its sour
 
 ```bash
 mvn -q compile                                                               # fast check
-mvn test                                                                     # run JUnit 5 test suite (23 classes, 158 tests)
+mvn test                                                                     # run JUnit 5 test suite (30 classes, 291 tests)
 mvn -q clean package                                                         # build self-contained shaded uber-JAR
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar                                 # play offline (Java 27+)
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42                       # deterministic offline battle
@@ -60,7 +60,7 @@ If `java` on `PATH` is older than 27, use the JDK Maven used:
 
 | Change | Location |
 |---|---|
-| A curated move override | `data/MoveRegistry` curated overrides (42 total); standard catalog moves compile via `data/MoveCompiler` |
+| A curated move override | `data/MoveRegistry` curated overrides (57 total); standard catalog moves compile via `data/MoveCompiler` |
 | Move compilation rules | `data/MoveCompiler` (`CURATED`, `COMPILED`, `UNSUPPORTED` per ADR-0003) |
 | An active ability | `abilities/Ability` hook bundle in `data/AbilityRegistry` (other cataloged abilities load as Passive Catalog Abilities from `abilities.json`) |
 | A Pokémon / catalog snapshot | `src/main/resources/data/{pokemon,moves,abilities}.json` (refreshed via `--sync-pokeapi`; starter overrides in `data/curated-overrides.json`) |
@@ -79,7 +79,7 @@ Before adding a class, check whether an existing composite already expresses the
 
 ## Verification
 
-1. `mvn test` (23 JUnit 5 test classes, 158 tests) and `mvn -q clean package` must pass with 0 failures and 0 errors.
+1. `mvn test` (30 JUnit 5 test classes, 291 tests) and `mvn -q clean package` must pass with 0 failures and 0 errors.
 2. Run the JAR offline (optionally with `--seed <long>`). Drive a full battle: select battle mode (`[1]` 1v1 or `[2]` 2v2), pick 1 or 2 Pokémon via `RosterSelector` (`[1-16]` starters, `#<dex>`, `<name/slug>`, `page <n>`, or `random`), choose moves `(current/max)` authentic catalog PP or `[n] Switch Pokémon` (and replacement on faint in 2v2), and verify menu names, ability entry effects, and failure messages.
 3. If a change touches damage, status, abilities, switching, PP, or turn order, play until a party faints.
 4. Report anything you could not verify. Do not claim a behaviour works because the code looks right.
