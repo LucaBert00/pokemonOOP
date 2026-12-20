@@ -8,11 +8,15 @@ import com.pokemon.abilities.AbilityContext;
 import com.pokemon.api.IMove;
 import com.pokemon.attempts.Attempt;
 import com.pokemon.data.AbilityRegistry;
+import com.pokemon.data.MoveFlags;
+import com.pokemon.data.MoveFlags.MoveFlag;
 import com.pokemon.data.MoveRegistry;
 import com.pokemon.effects.DirectDamage;
+import com.pokemon.effects.Flinch;
 import com.pokemon.effects.FormulaDamage;
 import com.pokemon.effects.MoveCategory;
 import com.pokemon.effects.NoEffect;
+import com.pokemon.effects.Sequence;
 import com.pokemon.moves.Move;
 import com.pokemon.numbers.Exactly;
 import com.pokemon.targets.Defender;
@@ -279,6 +283,101 @@ class Fase6IntegrationTest {
                 gutsDmg >= burnedDmg * 2,
                 "Burned Guts damage (" + gutsDmg + ") must vastly exceed standard burned damage (" + burnedDmg + ")"
             );
+        }
+    }
+
+    @Nested
+    @DisplayName("3. Semi-Invulnerable Fly + Counter Hit + Flinch Interruption + Single PP Deduction")
+    class SemiInvulnerableFlyAndFlinch {
+
+        @Test
+        @DisplayName("Fly enters AIRBORNE on Turn 1, dodges Tackle, and gets struck by Thunder (HITS_AIRBORNE)")
+        void flyDodgesNonCounterAndIsHitByThunder() {
+            assertTrue(MoveFlags.hasFlag("thunder", MoveFlag.HITS_AIRBORNE));
+            assertFalse(MoveFlags.hasFlag("tackle", MoveFlag.HITS_AIRBORNE));
+
+            Battler pidgeot = battler(
+                "Pidgeot", List.of(Element.NORMAL, Element.FLYING), 400, 80, 75, 70, 70, 120,
+                List.of(MoveRegistry.get("fly")), Ability.NONE
+            );
+            Battler raichu = battler(
+                "Raichu", List.of(Element.ELECTRIC), 400, 90, 55, 90, 80, 100,
+                List.of(MoveRegistry.get("tackle"), MoveRegistry.get("thunder")), Ability.NONE
+            );
+
+            Battle battle = new Battle(pidgeot, raichu, 42L);
+            MoveRegistry.get("fly").execute(battle);
+
+            assertTrue(pidgeot.hasPendingAction());
+            assertEquals(PendingAction.Phase.SEMI_INVULNERABLE, pidgeot.getPendingAction().getPhase());
+            assertEquals(InvulnerabilityState.AIRBORNE, pidgeot.getInvulnerabilityState());
+
+            battle.flipTurn();
+            String dodgeOut = captureStdOut(() -> MoveRegistry.get("tackle").execute(battle));
+            assertFalse(battle.isLastAttemptHit(), "Tackle must miss AIRBORNE target");
+            assertEquals(400, pidgeot.getCurrentHp(), "AIRBORNE Pidgeot must take 0 damage from Tackle");
+            assertTrue(dodgeOut.contains("flew up high and avoided the attack!"), dodgeOut);
+
+            // Rain makes Thunder guaranteed-hit while MoveFlag.HITS_AIRBORNE bypasses AIRBORNE
+            battle.setWeather(Weather.RAIN);
+            MoveRegistry.get("thunder").execute(battle);
+            assertTrue(battle.isLastAttemptHit(), "Thunder (HITS_AIRBORNE) must hit AIRBORNE target");
+            assertTrue(pidgeot.getCurrentHp() < 400, "Thunder must deal damage to AIRBORNE Pidgeot");
+        }
+
+        @Test
+        @DisplayName("Flinch on Turn 2 cancels queued Fly release, clears AIRBORNE state, and deducts PP only once on Turn 1")
+        void flyInterruptedByTurn2FlinchClearsPendingActionAndDeductsPpOnce() {
+            assertTrue(MoveFlags.hasFlag("twister", MoveFlag.HITS_AIRBORNE));
+
+            IMove fly = MoveRegistry.get("fly");
+            IMove priorityFinisher = finisherMove(1);
+            IMove guaranteedAirborneFlinch = new Move(
+                "Twister",
+                Element.DRAGON,
+                Attempt.guaranteed(
+                    "Twister",
+                    new Sequence(
+                        new FormulaDamage(new Exactly(20), MoveCategory.SPECIAL),
+                        new Flinch(new Defender())
+                    )
+                )
+            );
+
+            Battler pidgeot = battler(
+                "Pidgeot", List.of(Element.NORMAL, Element.FLYING), 500, 80, 75, 70, 70, 100,
+                List.of(fly, priorityFinisher),
+                List.of(15, 20),
+                Ability.NONE
+            );
+            // Starts slower (80) on Turn 1 so Pidgeot lifts off first; Speed Boost raises CPU to 120 for Turn 2
+            Battler yanmega = battler(
+                "Yanmega", List.of(Element.BUG, Element.FLYING), 400, 76, 86, 60, 56, 80,
+                List.of(guaranteedAirborneFlinch),
+                List.of(20),
+                AbilityRegistry.get("speed-boost")
+            );
+
+            // Turn 1: Pidgeot chooses slot 1 (Fly -> lifts off, PP 15 -> 14); Yanmega Speed Boosts at EOT 1
+            // Turn 2: Pidgeot auto-commits pending Fly (no input consumed); faster Yanmega uses Twister -> flinches Pidgeot
+            // Turn 3: PendingAction is cleared, so Pidgeot is prompted again and chooses slot 2 (priority +1 Finisher)
+            String output = runEngine(new Party(pidgeot), new Party(yanmega), "1\n2\n2\n", 42L);
+
+            assertTrue(yanmega.isFainted(), "Battle should finish on Turn 3");
+            assertEquals(14, pidgeot.getCurrentPp(0), "Fly PP must be deducted only once on Turn 1, never on Turn 2");
+            assertFalse(pidgeot.hasPendingAction(), "Flinch interruption must clear PendingAction");
+            assertEquals(InvulnerabilityState.NONE, pidgeot.getInvulnerabilityState(), "Flinch interruption must clear AIRBORNE");
+
+            String turn1 = turnSection(output, 1);
+            assertTrue(turn1.contains("Pidgeot flew up high!"), turn1);
+
+            String turn2 = turnSection(output, 2);
+            assertFalse(turn2.contains("What will Pidgeot do?"), "Turn 2 must auto-commit without prompting:\n" + turn2);
+            assertTrue(turn2.contains("Pidgeot flinched and couldn't move!"), "Turn 2 Flinch must cancel Fly release:\n" + turn2);
+            assertFalse(turn2.contains("Pidgeot dealt "), "Cancelled Fly release must deal no damage:\n" + turn2);
+
+            String turn3 = turnSection(output, 3);
+            assertTrue(turn3.contains("What will Pidgeot do?"), "Turn 3 must prompt again after PendingAction cleared:\n" + turn3);
         }
     }
 }
