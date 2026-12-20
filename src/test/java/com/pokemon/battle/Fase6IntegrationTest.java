@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.pokemon.BattleEngine;
 import com.pokemon.abilities.Ability;
+import com.pokemon.abilities.AbilityContext;
 import com.pokemon.api.IMove;
 import com.pokemon.attempts.Attempt;
 import com.pokemon.data.AbilityRegistry;
 import com.pokemon.data.MoveRegistry;
 import com.pokemon.effects.DirectDamage;
+import com.pokemon.effects.FormulaDamage;
+import com.pokemon.effects.MoveCategory;
 import com.pokemon.effects.NoEffect;
 import com.pokemon.moves.Move;
 import com.pokemon.numbers.Exactly;
@@ -187,6 +190,95 @@ class Fase6IntegrationTest {
             assertTrue(turn7.contains("Venusaur dealt "), "Turn 7 Solar Beam release must deal damage:\n" + turn7);
 
             assertEquals(18, venusaur.getCurrentPp(0), "Solar Beam PP must deduct once on Turn 1 and once on Turn 6 (not on Turn 7 release)");
+        }
+    }
+
+    @Nested
+    @DisplayName("2. Intimidate vs. Clear Body & Burned Guts vs. Standard Burn")
+    class IntimidateClearBodyAndGutsBurn {
+
+        @Test
+        @DisplayName("Intimidate drops standard opponent Attack by -1 stage while Clear Body blocks the drop")
+        void intimidateLowersStandardAttackAndClearBodyBlocksIt() {
+            Battler arcanine = battler(
+                "Arcanine", List.of(Element.FIRE), 200, 110, 80, 100, 80, 95,
+                List.of(idleMove()), AbilityRegistry.get("intimidate")
+            );
+            Battler snorlax = battler(
+                "Snorlax", List.of(Element.NORMAL), 250, 110, 65, 65, 110, 30,
+                List.of(idleMove()), Ability.NONE
+            );
+            Battler metagross = battler(
+                "Metagross", List.of(Element.STEEL, Element.PSYCHIC), 200, 135, 130, 95, 90, 70,
+                List.of(idleMove()), AbilityRegistry.get("clear-body")
+            );
+
+            int snorlaxInitialAtk = snorlax.getEffectiveAttack();
+            Battle b1 = new Battle(arcanine, snorlax, 1L);
+            arcanine.getAbility().onEntry(new AbilityContext(b1, arcanine, snorlax));
+            assertEquals(-1, snorlax.getStatStage(Stat.ATTACK), "Intimidate must lower standard target Attack by 1 stage");
+            assertTrue(snorlax.getEffectiveAttack() < snorlaxInitialAtk, "Effective Attack must decrease at -1 stage");
+
+            int metagrossInitialAtk = metagross.getEffectiveAttack();
+            Battle b2 = new Battle(arcanine, metagross, 1L);
+            arcanine.getAbility().onEntry(new AbilityContext(b2, arcanine, metagross));
+            assertEquals(0, metagross.getStatStage(Stat.ATTACK), "Clear Body must block Intimidate Attack drop");
+            assertEquals(metagrossInitialAtk, metagross.getEffectiveAttack());
+        }
+
+        @Test
+        @DisplayName("Burned Guts user boosts Attack 1.5x and ignores Burn 0.5x penalty while standard Burn halves physical damage")
+        void burnedGutsIgnoresBurnPenaltyWhileStandardBurnHalvesDamage() {
+            IMove physicalStrike = new Move(
+                "Strength",
+                Element.NORMAL,
+                Attempt.guaranteed("Strength", new FormulaDamage(new Exactly(80), MoveCategory.PHYSICAL))
+            );
+
+            Battler healthyStandard = battler(
+                "Healthy", List.of(Element.NORMAL), 300, 100, 80, 80, 80, 80,
+                List.of(physicalStrike), Ability.NONE
+            );
+            Battler burnedStandard = battler(
+                "BurnedStd", List.of(Element.NORMAL), 300, 100, 80, 80, 80, 80,
+                List.of(physicalStrike), Ability.NONE
+            );
+            burnedStandard.applyMajorStatus(MajorStatus.BURNED);
+
+            Battler burnedGuts = battler(
+                "Machamp", List.of(Element.NORMAL), 300, 100, 80, 80, 80, 80,
+                List.of(physicalStrike), AbilityRegistry.get("guts")
+            );
+            burnedGuts.applyMajorStatus(MajorStatus.BURNED);
+
+            assertEquals(150, burnedGuts.getEffectiveAttack(), "Burned Guts must multiply effective Attack by 1.5x");
+            assertTrue(burnedGuts.getAbility().ignoresBurnAttackPenalty(), "Guts must ignore Burn's 0.5x physical penalty");
+
+            Battler targetHealthy = battler("T1", List.of(Element.NORMAL), 500, 80, 100, 80, 100, 50, List.of(), Ability.NONE);
+            Battler targetBurned  = battler("T2", List.of(Element.NORMAL), 500, 80, 100, 80, 100, 50, List.of(), Ability.NONE);
+            Battler targetGuts    = battler("T3", List.of(Element.NORMAL), 500, 80, 100, 80, 100, 50, List.of(), Ability.NONE);
+
+            physicalStrike.execute(new Battle(healthyStandard, targetHealthy, 99L));
+            physicalStrike.execute(new Battle(burnedStandard, targetBurned, 99L));
+            physicalStrike.execute(new Battle(burnedGuts, targetGuts, 99L));
+
+            int healthyDmg = 500 - targetHealthy.getCurrentHp();
+            int burnedDmg  = 500 - targetBurned.getCurrentHp();
+            int gutsDmg    = 500 - targetGuts.getCurrentHp();
+
+            assertTrue(healthyDmg > 20);
+            assertTrue(
+                Math.abs(burnedDmg * 2 - healthyDmg) <= 1,
+                "Standard burned physical damage (" + burnedDmg + ") must be ~0.5x healthy damage (" + healthyDmg + ")"
+            );
+            assertTrue(
+                gutsDmg > healthyDmg,
+                "Burned Guts damage (" + gutsDmg + ") must exceed healthy standard damage (" + healthyDmg + ")"
+            );
+            assertTrue(
+                gutsDmg >= burnedDmg * 2,
+                "Burned Guts damage (" + gutsDmg + ") must vastly exceed standard burned damage (" + burnedDmg + ")"
+            );
         }
     }
 }
