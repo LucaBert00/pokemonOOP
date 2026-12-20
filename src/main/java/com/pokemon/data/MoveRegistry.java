@@ -148,7 +148,13 @@ public class MoveRegistry
             "Flamethrower", Element.FIRE,
             new Attempt(
                 "Flamethrower",
-                new FormulaDamage(new Exactly(90), MoveCategory.SPECIAL)
+                new Sequence(
+                    new FormulaDamage(new Exactly(90), MoveCategory.SPECIAL),
+                    new ConditionalEffect(
+                        new Probability<>(0.10),
+                        new Burn(DEF)
+                    )
+                )
             )
         ));
 
