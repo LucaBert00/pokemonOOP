@@ -620,6 +620,88 @@ public class MoveRegistry
 
         curated.put("moonlight", weatherHealMove("Moonlight", Element.FAIRY));
 
+        // ── Curated unique variable/fixed-damage moves (Fase 6 / #60) ─────────
+
+        curated.put("seismic-toss", new WithApplicability(
+            new Not<>(new HasElement(Element.GHOST)),
+            new Move(
+                "Seismic Toss", Element.FIGHTING,
+                new Attempt(
+                    "Seismic Toss",
+                    new DirectDamage(DEF, new Level(ATK), MoveCategory.PHYSICAL)
+                )
+            )
+        ));
+
+        curated.put("night-shade", new WithApplicability(
+            new Not<>(new HasElement(Element.NORMAL)),
+            new Move(
+                "Night Shade", Element.GHOST,
+                new Attempt(
+                    "Night Shade",
+                    new DirectDamage(DEF, new Level(ATK), MoveCategory.SPECIAL)
+                )
+            )
+        ));
+
+        curated.put("mirror-coat", new WithApplicability(
+            new Not<>(new HasElement(Element.DARK)),
+            new WithPrecondition(
+                new And<>(
+                    new Geq(new LastDamageDealt(), 1.0),
+                    new HasLastDamageCategory(MoveCategory.SPECIAL)
+                ),
+                new Move(
+                    "Mirror Coat", Element.PSYCHIC,
+                    new Attempt(
+                        "Mirror Coat",
+                        new DirectDamage(
+                            DEF,
+                            new Product(new LastDamageDealt(), new Exactly(2)),
+                            MoveCategory.SPECIAL
+                        )
+                    ),
+                    -5
+                )
+            )
+        ));
+
+        curated.put("facade", new Move(
+            "Facade", Element.NORMAL,
+            new Attempt(
+                "Facade",
+                new FormulaDamage(
+                    new ConditionalNumber(
+                        new For(ATK, new Or<>(
+                            new IsBurned(),
+                            new Or<>(
+                                new IsPoisoned(),
+                                new Or<>(new IsBadlyPoisoned(), new IsParalyzed())
+                            )
+                        )),
+                        new Exactly(140),
+                        new Exactly(70)
+                    ),
+                    MoveCategory.PHYSICAL
+                )
+            )
+        ));
+
+        curated.put("hex", new Move(
+            "Hex", Element.GHOST,
+            new Attempt(
+                "Hex",
+                new FormulaDamage(
+                    new ConditionalNumber(
+                        new For(DEF, new HasMajorStatus()),
+                        new Exactly(130),
+                        new Exactly(65)
+                    ),
+                    MoveCategory.SPECIAL
+                )
+            )
+        ));
+
         return Collections.unmodifiableMap(curated);
     }
 
@@ -842,7 +924,9 @@ public class MoveRegistry
             case "rain-dance", "hail", "blizzard", "morning-sun", "synthesis", "moonlight",
                  "hyper-beam", "giga-impact" -> 5;
             case "sandstorm", "snowscape", "hurricane", "dig", "dive" -> 10;
-            case "fly" -> 15;
+            case "fly", "night-shade" -> 15;
+            case "seismic-toss", "mirror-coat", "facade" -> 20;
+            case "hex" -> 10;
             default -> 5;
         };
     }
