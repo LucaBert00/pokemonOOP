@@ -134,4 +134,111 @@ class FullCatalogIntegrityTest
             System.setOut(originalOut);
         }
     }
+
+    @Test
+    @DisplayName("All 920 catalog moves compile cleanly, jump in playable coverage, and execute without crashes")
+    void all920CatalogMovesCompileReportCoverageAndExecuteWithoutCrashes()
+    {
+        List<MoveEntry> entries = Catalog.loadMovesFromClasspath();
+        assertEquals(920, entries.size(), "Expected full 920-move snapshot");
+
+        int curated = 0;
+        int compiled = 0;
+        int unsupported = 0;
+
+        PrintStream origOut = System.out;
+        System.setOut(new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+        try
+        {
+            for (int i = 0; i < entries.size(); i++)
+            {
+                MoveEntry entry = entries.get(i);
+                CompiledMove cm = MoveRegistry.getCompiled(entry.slug());
+                assertNotNull(cm, "CompiledMove missing for " + entry.slug());
+
+                switch (cm.status())
+                {
+                    case CURATED     -> curated++;
+                    case COMPILED    -> compiled++;
+                    case UNSUPPORTED -> unsupported++;
+                }
+
+                // Smoke-execute every move in a seeded 1v1 battle (and its pending follow-up if queued)
+                Battler attacker = new Battler(
+                    "Attacker", List.of(Element.NORMAL), 300, 50, 100, 100, 100, 100, 100, List.of(cm.move())
+                );
+                Battler defender = new Battler(
+                    "Defender", List.of(Element.NORMAL), 300, 50, 100, 100, 100, 100, 90, List.of()
+                );
+                Battle battle = new Battle(attacker, defender, 1000L + i);
+                assertDoesNotThrow(() -> cm.move().execute(battle),
+                    "Move crashed during smoke execution: " + entry.slug());
+
+                if (attacker.hasPendingAction())
+                {
+                    IMove followUp = attacker.getPendingAction().getMove();
+                    attacker.clearPendingAction();
+                    assertDoesNotThrow(() -> followUp.execute(battle),
+                        "Pending follow-up crashed for: " + entry.slug());
+                }
+            }
+        }
+        finally
+        {
+            System.setOut(origOut);
+        }
+
+        int playable = curated + compiled;
+        System.out.printf(
+            "[MoveCompiler Coverage] total=%d | CURATED=%d | COMPILED=%d | PLAYABLE=%d (%.1f%%) | UNSUPPORTED=%d%n",
+            entries.size(), curated, compiled, playable, (playable * 100.0) / entries.size(), unsupported
+        );
+
+        assertEquals(entries.size(), curated + compiled + unsupported);
+        assertEquals(57, curated, "Expected 57 curated overrides after Fase 6 #60");
+        assertTrue(playable >= 560,
+            "Expected significant Fase 6 playable move coverage jump (>= 560/920), got " + playable);
+    }
+
+    @Test
+    @DisplayName("All 1,025 catalog Pokémon load and execute every assigned move with zero crashes")
+    void all1025PokemonExecuteAssignedMovesWithoutCrashes()
+    {
+        Catalog catalog = Catalog.loadFromClasspath();
+        List<PokemonEntry> allSpecies = catalog.getPokemon();
+        assertEquals(1025, allSpecies.size(), "Expected all 1,025 catalog Pokémon Forms");
+
+        PrintStream origOut = System.out;
+        System.setOut(new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+        try
+        {
+            for (int i = 0; i < allSpecies.size(); i++)
+            {
+                PokemonEntry entry = allSpecies.get(i);
+                Battler battler = assertDoesNotThrow(
+                    () -> PokemonLoader.toBattler(entry, catalog),
+                    "Failed to build Battler for " + entry.formSlug()
+                );
+                assertFalse(battler.getMoves().isEmpty(),
+                    "Battler must have at least 1 move: " + entry.formSlug());
+
+                for (int m = 0; m < battler.getMoves().size(); m++)
+                {
+                    IMove move = battler.getMoves().get(m);
+                    Battler attacker = PokemonLoader.toBattler(entry, catalog);
+                    Battler defender = new Battler(
+                        "TargetDummy", List.of(Element.NORMAL), 400, 50, 90, 90, 90, 90, 80, List.of()
+                    );
+                    Battle battle = new Battle(attacker, defender, 5000L + (i * 10L) + m);
+                    assertDoesNotThrow(() -> move.execute(battle),
+                        "Move slot " + m + " crashed for species " + entry.formSlug());
+                }
+            }
+        }
+        finally
+        {
+            System.setOut(origOut);
+        }
+    }
+
 }
