@@ -44,7 +44,7 @@ Upgrade `pokemonOOP` into a complete, deterministic, canonical single-battle com
 * **Catalog Moves (`moves.json`, 920 total):** **57 CURATED / 519 COMPILED / 576 playable (62.6%) / 344 UNSUPPORTED**.
 * **Catalog Abilities (`abilities.json`, 315 total):** **215 Fase 6 Active / 100 Fase 7+ Passive** (15/16 quick-pick starters active; `cursed-body` deferred to Fase 7+).
 * **Catalog Pokémon (`pokemon.json`):** 1,025 default-form species (`schemaVersion: 1`).
-* **JUnit 5 Test Suite:** **30 test classes / 289 tests** (`mvn test`, 0 failures, 0 errors).
+* **JUnit 5 Test Suite:** **30 test classes / 291 tests** (`mvn test`, 0 failures, 0 errors).
 
 ## Out of Scope (Deferred to Fase 7+)
 
