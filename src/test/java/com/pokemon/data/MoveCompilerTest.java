@@ -2,6 +2,8 @@ package com.pokemon.data;
 
 import com.pokemon.api.IMove;
 import com.pokemon.battle.Battle;
+import com.pokemon.battle.PendingAction;
+import com.pokemon.battle.InvulnerabilityState;
 import com.pokemon.battle.Battler;
 import com.pokemon.battle.Element;
 import com.pokemon.battle.MajorStatus;
@@ -398,23 +400,23 @@ class MoveCompilerTest
             entry(67, "low-kick", "Low Kick", Element.FIGHTING, MoveCategory.PHYSICAL,
                 null, 100, 20, 0, "selected-pokemon",
                 new MoveMeta("damage", "none", 0, null, null, 0, 0, 0, 0, 0), List.of()),
-            // 3. flinchChance > 0
-            entry(44, "bite", "Bite", Element.DARK, MoveCategory.PHYSICAL,
-                60, 100, 25, 0, "selected-pokemon",
-                new MoveMeta("damage", "none", 0, null, null, 0, 0, 0, 30, 0), List.of()),
-            // 4. critRate > 0
-            entry(163, "slash", "Slash", Element.NORMAL, MoveCategory.PHYSICAL,
-                70, 100, 20, 0, "selected-pokemon",
-                new MoveMeta("damage", "none", 0, null, null, 0, 0, 1, 0, 0), List.of()),
-            // 5. volatile ailment (confusion)
+            // 3. volatile ailment (confusion)
             entry(109, "confuse-ray", "Confuse Ray", Element.GHOST, MoveCategory.STATUS,
                 null, 100, 10, 0, "selected-pokemon",
                 new MoveMeta("ailment", "confusion", 0, null, null, 0, 0, 0, 0, 0), List.of()),
-            // 6. non-Attack statChanges (defense)
-            entry(106, "harden", "Harden", Element.NORMAL, MoveCategory.STATUS,
-                null, null, 30, 0, "user",
-                new MoveMeta("net-good-stats", "none", 0, null, null, 0, 0, 0, 0, 0),
-                List.of(new StatChange("defense", 1))),
+            // 4. swagger category (confusion + opponent Attack raise)
+            entry(207, "swagger", "Swagger", Element.NORMAL, MoveCategory.STATUS,
+                null, 85, 15, 0, "selected-pokemon",
+                new MoveMeta("swagger", "confusion", 0, null, null, 0, 0, 0, 0, 0),
+                List.of(new StatChange("attack", 2))),
+            // 5. field-effect category (Spikes)
+            entry(191, "spikes", "Spikes", Element.GROUND, MoveCategory.STATUS,
+                null, null, 20, 0, "opponents-field",
+                new MoveMeta("field-effect", "none", 0, null, null, 0, 0, 0, 0, 0), List.of()),
+            // 6. whole-field-effect category (Trick Room)
+            entry(433, "trick-room", "Trick Room", Element.PSYCHIC, MoveCategory.STATUS,
+                null, null, 5, -7, "entire-field",
+                new MoveMeta("whole-field-effect", "none", 0, null, null, 0, 0, 0, 0, 0), List.of()),
             // 7. uncurated unique (transform)
             entry(144, "transform", "Transform", Element.NORMAL, MoveCategory.STATUS,
                 null, null, 10, 0, "selected-pokemon",
@@ -537,4 +539,219 @@ class MoveCompilerTest
         assertEquals(CompilationStatus.COMPILED, loaded.get("giga-drain").status());
         assertEquals(CompilationStatus.UNSUPPORTED, loaded.get("transform").status());
     }
+
+    // ── Fase 6 (#60): Category Normalization, 7-Stat, Crits, Flinch, Recoil & Multi-Turn ──
+
+    @Test
+    @DisplayName("Hyphenated and plus-sign combined categories compile identically from moves.json")
+    void compilesHyphenatedCatalogCategories()
+    {
+        CompiledMove nuzzle = MoveRegistry.getCompiled("nuzzle");
+        assertEquals(CompilationStatus.COMPILED, nuzzle.status());
+
+        CompiledMove gigaDrain = MoveRegistry.getCompiled("giga-drain");
+        assertEquals(CompilationStatus.COMPILED, gigaDrain.status());
+
+        CompiledMove crunch = MoveRegistry.getCompiled("crunch");
+        assertEquals(CompilationStatus.COMPILED, crunch.status());
+
+        CompiledMove powerUpPunch = MoveRegistry.getCompiled("power-up-punch");
+        assertEquals(CompilationStatus.COMPILED, powerUpPunch.status());
+
+        CompiledMove howl = MoveRegistry.getCompiled("howl");
+        assertEquals(CompilationStatus.COMPILED, howl.status());
+    }
+
+    @Test
+    @DisplayName("7-stat net-good-stats, damage-raise, and damage-lower compile across all 7 stats")
+    void compilesAllSevenStatStageMoves()
+    {
+        // Multi-stat self boost: Dragon Dance (+1 ATK, +1 SPE)
+        CompiledMove dragonDance = MoveRegistry.getCompiled("dragon-dance");
+        assertEquals(CompilationStatus.COMPILED, dragonDance.status());
+
+        Battler atk = new Battler("Dragonite", List.of(Element.DRAGON), 200, 50, 130, 100, 100, 100, 80, List.of(dragonDance.move()));
+        Battler def = new Battler("Snorlax", List.of(Element.NORMAL), 250, 50, 110, 80, 65, 110, 30, List.of());
+        dragonDance.move().execute(new Battle(atk, def, 1L));
+        assertEquals(1, atk.getStatStage(Stat.ATTACK));
+        assertEquals(1, atk.getStatStage(Stat.SPEED));
+
+        // Multi-stat self boost: Calm Mind (+1 SPA, +1 SPD)
+        CompiledMove calmMind = MoveRegistry.getCompiled("calm-mind");
+        assertEquals(CompilationStatus.COMPILED, calmMind.status());
+        calmMind.move().execute(new Battle(atk, def, 2L));
+        assertEquals(1, atk.getStatStage(Stat.SP_ATTACK));
+        assertEquals(1, atk.getStatStage(Stat.SP_DEFENSE));
+
+        // Evasion & Accuracy moves: Double Team (+1 EVA) & Sand Attack (-1 ACC)
+        CompiledMove doubleTeam = MoveRegistry.getCompiled("double-team");
+        CompiledMove sandAttack = MoveRegistry.getCompiled("sand-attack");
+        assertEquals(CompilationStatus.COMPILED, doubleTeam.status());
+        assertEquals(CompilationStatus.COMPILED, sandAttack.status());
+        doubleTeam.move().execute(new Battle(atk, def, 3L));
+        assertEquals(1, atk.getStatStage(Stat.EVASION));
+        sandAttack.move().execute(new Battle(atk, def, 4L));
+        assertEquals(-1, def.getStatStage(Stat.ACCURACY));
+
+        // damage-raise with negative self drops: Close Combat (-1 DEF, -1 SPD on attacker)
+        CompiledMove closeCombat = MoveRegistry.getCompiled("close-combat");
+        assertEquals(CompilationStatus.COMPILED, closeCombat.status());
+        Battler lucario = new Battler("Lucario", List.of(Element.FIGHTING), 200, 50, 110, 80, 115, 80, 90, List.of(closeCombat.move()));
+        Battler tank    = new Battler("Blissey", List.of(Element.NORMAL), 400, 50, 20, 60, 75, 135, 55, List.of());
+        closeCombat.move().execute(new Battle(lucario, tank, 5L));
+        assertTrue(tank.getCurrentHp() < 400);
+        assertEquals(-1, lucario.getStatStage(Stat.DEFENSE));
+        assertEquals(-1, lucario.getStatStage(Stat.SP_DEFENSE));
+
+        // damage-lower 100% Speed drop: Icy Wind (-1 SPE on defender)
+        CompiledMove icyWind = MoveRegistry.getCompiled("icy-wind");
+        assertEquals(CompilationStatus.COMPILED, icyWind.status());
+        Battler glalie = new Battler("Glalie", List.of(Element.ICE), 200, 50, 80, 80, 100, 80, 80, List.of(icyWind.move()));
+        Battler target = new Battler("Snorlax", List.of(Element.NORMAL), 300, 50, 100, 80, 60, 80, 50, List.of());
+        icyWind.move().execute(new Battle(glalie, target, 1L));
+        assertTrue(target.getCurrentHp() < 300);
+        assertEquals(-1, target.getStatStage(Stat.SPEED));
+    }
+
+    @Test
+    @DisplayName("High-crit moves compile with critRate > 0 and land guaranteed crits at stage 3")
+    void compilesHighCritMoves()
+    {
+        CompiledMove slash = MoveRegistry.getCompiled("slash");
+        assertEquals(CompilationStatus.COMPILED, slash.status());
+
+        CompiledMove frostBreath = MoveRegistry.getCompiled("frost-breath");
+        assertEquals(CompilationStatus.COMPILED, frostBreath.status());
+
+        // Synthetic stage-3 crit guarantees critical hit cleanly via MoveCompiler
+        MoveCompiler compiler = new MoveCompiler(Map.of());
+        MoveEntry guaranteedCrit = new MoveEntry(
+            9991, "storm-test", "Storm Test", Element.FIGHTING, MoveCategory.PHYSICAL,
+            60, 100, 10, 0, "selected-pokemon",
+            new MoveMeta("damage", "none", 0, null, null, 0, 0, 3, 0, 0),
+            List.of()
+        );
+        CompiledMove compiled = compiler.compile(guaranteedCrit);
+        assertEquals(CompilationStatus.COMPILED, compiled.status());
+
+        Battler atk = new Battler("Throh", List.of(Element.FIGHTING), 200, 50, 100, 85, 40, 85, 45, List.of(compiled.move()));
+        Battler def = new Battler("Snorlax", List.of(Element.NORMAL), 300, 50, 100, 80, 60, 80, 30, List.of());
+        Battle battle = new Battle(atk, def, 10L);
+        compiled.move().execute(battle);
+        assertTrue(battle.isLastHitWasCritical(), "Compiled critRate >= 3 move must land a critical hit");
+    }
+
+    @Test
+    @DisplayName("Flinch moves compile with flinchChance > 0 and set defender flinch state")
+    void compilesFlinchMoves()
+    {
+        CompiledMove airSlash = MoveRegistry.getCompiled("air-slash");
+        assertEquals(CompilationStatus.COMPILED, airSlash.status());
+
+        CompiledMove ironHead = MoveRegistry.getCompiled("iron-head");
+        assertEquals(CompilationStatus.COMPILED, ironHead.status());
+
+        MoveCompiler compiler = new MoveCompiler(Map.of());
+        MoveEntry guaranteedFlinch = new MoveEntry(
+            9992, "fake-flinch", "Fake Flinch", Element.NORMAL, MoveCategory.PHYSICAL,
+            40, 100, 10, 0, "selected-pokemon",
+            new MoveMeta("damage", "none", 0, null, null, 0, 0, 0, 100, 0),
+            List.of()
+        );
+        CompiledMove compiled = compiler.compile(guaranteedFlinch);
+        assertEquals(CompilationStatus.COMPILED, compiled.status());
+
+        Battler atk = new Battler("Ambipom", List.of(Element.NORMAL), 200, 50, 100, 66, 60, 66, 115, List.of(compiled.move()));
+        Battler def = new Battler("Snorlax", List.of(Element.NORMAL), 300, 50, 110, 65, 65, 110, 30, List.of());
+        Battle battle = new Battle(atk, def, 12L);
+        compiled.move().execute(battle);
+        assertTrue(def.isFlinched(), "100% flinch compiled move must set defender flinched");
+    }
+
+    @Test
+    @DisplayName("Compiled recoil moves use RecoilDamage and preserve clean lastDamageDealt attribution")
+    void compilesRecoilMovesPreservingLastDamageDealt()
+    {
+        CompiledMove doubleEdge = MoveRegistry.getCompiled("double-edge");
+        assertEquals(CompilationStatus.COMPILED, doubleEdge.status());
+
+        CompiledMove flareBlitz = MoveRegistry.getCompiled("flare-blitz");
+        assertEquals(CompilationStatus.COMPILED, flareBlitz.status());
+
+        Battler atk = new Battler("Tauros", List.of(Element.NORMAL), 300, 50, 110, 95, 40, 70, 110, List.of(doubleEdge.move()));
+        Battler def = new Battler("Snorlax", List.of(Element.NORMAL), 400, 50, 110, 80, 65, 110, 30, List.of());
+        Battle battle = new Battle(atk, def, 42L);
+
+        doubleEdge.move().execute(battle);
+        int dealt = 400 - def.getCurrentHp();
+        int recoil = 300 - atk.getCurrentHp();
+        assertTrue(dealt > 0);
+        assertTrue(recoil > 0);
+        assertEquals(dealt, battle.getLastDamageDealt(),
+            "Compiled recoil move must preserve hit damage in battle.lastDamageDealt");
+        assertEquals(MoveCategory.PHYSICAL, battle.getLastDamageCategory());
+    }
+
+    @Test
+    @DisplayName("Compiled Recharge, Charge, Solar Blade, and Semi-Invulnerable moves use PendingAction queue")
+    void compilesSupportedMultiTurnMovesOntoPendingActionQueue()
+    {
+        // Recharge: Blast Burn
+        CompiledMove blastBurn = MoveRegistry.getCompiled("blast-burn");
+        assertEquals(CompilationStatus.COMPILED, blastBurn.status());
+        Battler charizard = new Battler("Charizard", List.of(Element.FIRE), 250, 50, 84, 78, 120, 85, 100, List.of(blastBurn.move()));
+        Battler tank = new Battler("Snorlax", List.of(Element.NORMAL), 500, 50, 110, 65, 65, 110, 30, List.of());
+        blastBurn.move().execute(new Battle(charizard, tank, 1L));
+        assertTrue(tank.getCurrentHp() < 500);
+        assertEquals(PendingAction.Phase.RECHARGE, charizard.getPendingAction().getPhase());
+
+        // Charge with Turn-1 boost: Skull Bash (+1 DEF + CHARGE)
+        CompiledMove skullBash = MoveRegistry.getCompiled("skull-bash");
+        assertEquals(CompilationStatus.COMPILED, skullBash.status());
+        Battler blastoise = new Battler("Blastoise", List.of(Element.WATER), 250, 50, 100, 100, 85, 105, 78, List.of(skullBash.move()));
+        Battler foe = new Battler("Snorlax", List.of(Element.NORMAL), 500, 50, 110, 65, 65, 110, 30, List.of());
+        Battle bashBattle = new Battle(blastoise, foe, 2L);
+        skullBash.move().execute(bashBattle);
+        assertEquals(1, blastoise.getStatStage(Stat.DEFENSE));
+        assertEquals(500, foe.getCurrentHp(), "Turn 1 of Skull Bash charges without hitting");
+        assertEquals(PendingAction.Phase.CHARGE, blastoise.getPendingAction().getPhase());
+        IMove release = blastoise.getPendingAction().getMove();
+        blastoise.clearPendingAction();
+        release.execute(bashBattle);
+        assertTrue(foe.getCurrentHp() < 500, "Turn 2 release of Skull Bash deals damage");
+
+        // Solar Blade: charges in clear weather, fires immediately in SUN
+        CompiledMove solarBlade = MoveRegistry.getCompiled("solar-blade");
+        assertEquals(CompilationStatus.COMPILED, solarBlade.status());
+        Battler lurantis = new Battler("Lurantis", List.of(Element.GRASS), 250, 50, 115, 90, 80, 90, 45, List.of(solarBlade.move()));
+        Battler foe2 = new Battler("Snorlax", List.of(Element.NORMAL), 500, 50, 110, 65, 65, 110, 30, List.of());
+        Battle clearBattle = new Battle(lurantis, foe2, 3L);
+        solarBlade.move().execute(clearBattle);
+        assertEquals(PendingAction.Phase.CHARGE, lurantis.getPendingAction().getPhase());
+        lurantis.clearPendingAction();
+        clearBattle.setWeather(Weather.SUN);
+        solarBlade.move().execute(clearBattle);
+        assertTrue(foe2.getCurrentHp() < 500, "Solar Blade fires immediately in SUN");
+        assertFalse(lurantis.hasPendingAction());
+
+        // Semi-invulnerable: Bounce (AIRBORNE) & Phantom Force (VANISHED)
+        CompiledMove bounce = MoveRegistry.getCompiled("bounce");
+        CompiledMove phantomForce = MoveRegistry.getCompiled("phantom-force");
+        assertEquals(CompilationStatus.COMPILED, bounce.status());
+        assertEquals(CompilationStatus.COMPILED, phantomForce.status());
+
+        Battler gyarados = new Battler("Gyarados", List.of(Element.WATER, Element.FLYING), 250, 50, 125, 79, 60, 100, 81, List.of(bounce.move()));
+        bounce.move().execute(new Battle(gyarados, foe2, 4L));
+        assertEquals(PendingAction.Phase.SEMI_INVULNERABLE, gyarados.getPendingAction().getPhase());
+        assertEquals(InvulnerabilityState.AIRBORNE, gyarados.getInvulnerabilityState());
+
+        Battler dragapult = new Battler("Dragapult", List.of(Element.DRAGON, Element.GHOST), 250, 50, 120, 75, 100, 75, 142, List.of(phantomForce.move()));
+        phantomForce.move().execute(new Battle(dragapult, foe2, 5L));
+        assertEquals(PendingAction.Phase.SEMI_INVULNERABLE, dragapult.getPendingAction().getPhase());
+        assertEquals(InvulnerabilityState.VANISHED, dragapult.getInvulnerabilityState());
+
+        // Exotic multi-turn move stays UNSUPPORTED
+        assertEquals(CompilationStatus.UNSUPPORTED, MoveRegistry.getCompiled("sky-drop").status());
+    }
+
 }
