@@ -30,13 +30,13 @@ additions needed to make it playable.
 | Data | `src/main/resources/data/{pokemon,moves,abilities}.json` (1,025 Pokémon Forms, 920 moves — 576 playable, 315 abilities); sync-time-only `data/curated-overrides.json` |
 | Registries | `MoveRegistry` (920 cataloged kebab-case moves via `MoveCompiler`: 57 `CURATED` overrides + 519 `COMPILED` moves = 576 playable, plus inert `UNSUPPORTED` fallbacks), `AbilityRegistry` (315 cataloged kebab-case abilities from `abilities.json`: 215 Fase 6 Active Abilities + 100 Fase 7+ Passive Catalog Abilities) |
 | Dependencies | `com.google.code.gson:gson` (`2.11.0`) as the sole runtime dependency; JUnit 5 (`5.14.2`) is `test`-scoped |
-| Tests | 29 JUnit 5 classes, 282 passing tests (`mvn test`) |
+| Tests | 30 JUnit 5 classes, 291 passing tests (`mvn test`) |
 
 ## Build and run (GitHub Codespaces / bash)
 
 ```bash
 mvn -q compile                                                               # fast check
-mvn test                                                                     # 29 classes, 282 tests (100% offline)
+mvn test                                                                     # 30 classes, 291 tests (100% offline)
 mvn -q clean package                                                         # shaded uber-JAR
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar                                 # interactive offline play
 java -jar target/PokemonOOP-1.0-SNAPSHOT.jar --seed 42                       # deterministic battle
@@ -286,6 +286,13 @@ Add a `PokemonEntry` object to `src/main/resources/data/pokemon.json` (or regene
 - **`MoveCompiler` expansion (`com.pokemon.data`):** All 7 stat stages map to `StatStageChange` across `ATTACK`/`DEFENSE`/`SP_ATTACK`/`SP_DEFENSE`/`SPEED`/`ACCURACY`/`EVASION`; catalog categories normalize both `+` and `-` spellings (`damage-ailment` → `damage+ailment`, `damage-lower`, `damage-raise`, `damage-heal`); `critRate` feeds `FormulaDamage`; `flinchChance` queues chance-gated `Flinch`; `RecoilDamage` preserves `LastDamageDealt` attribution; and multi-turn Charge/Recharge/semi-invulnerable rows compile onto `PendingAction` (`solar-blade`, `bounce`, `phantom-force`, `shadow-force`). Exotic lock moves such as `sky-drop` remain `UNSUPPORTED`.
 - **Curated `unique` moves (`MoveRegistry`):** Added `seismic-toss` (level fixed physical Fight damage; `Not(HasElement(GHOST))`), `night-shade` (level fixed special Ghost damage; `Not(HasElement(NORMAL))`), `mirror-coat` (2x last `SPECIAL` damage; `Not(HasElement(DARK))`), `facade` (70 → 140 physical power when attacker is burned/poisoned/badly poisoned/paralyzed), and `hex` (65 → 130 special power when defender has a major status). Curated count 52 → 57; compiled 275 → 519; playable 327 → **576 / 920 (62.6%)**; `UNSUPPORTED` **344**.
 - **Tests & verification:** `MoveCompilerTest` expanded to 14 tests; `MoveRegistryTest` (5 tests) covers 57 curated moves and the 5 new behaviors; `FullCatalogIntegrityTest` (5 tests) adds the 920-move coverage report (`[MoveCompiler Coverage] total=920 | CURATED=57 | COMPILED=519 | PLAYABLE=576 (62.6%) | UNSUPPORTED=344`) and 1,025-species assigned-move smoke execution; `PokemonLoaderTest` excludes curated-only unique moves from starter reachability. Full suite **29 JUnit 5 classes / 282 passing tests** (`mvn test`); `mvn -q clean package` and offline 1v1 JAR `--seed 42` smoke battle succeed.
+
+##### Fase 6 Closure & Cross-Feature Integration (#61)
+
+* **Complete Fase 6 milestone (#50, `#51`–`#61`):** Closed `docs/wayfinder/WAYFINDER-MAP-6.md` with zero `com.pokemon.api` changes.
+* **Catalog coverage:** **57 CURATED / 519 COMPILED / 576 playable (62.6%) / 344 UNSUPPORTED** across 920 catalog moves; **215 Fase 6 Active / 100 Fase 7+ Passive** across 315 catalog abilities (15/16 quick-pick starters active).
+* **Verification:** `Fase6IntegrationTest` (9 cross-feature integration tests across 6 nested suites) brings the full suite to **30 JUnit 5 test classes / 291 passing tests** (`mvn test`), with `mvn -q clean package` and offline seeded 1v1 & 2v2 shaded JAR smoke battles succeeding.
+* **Curated `flamethrower` secondary (#61):** The curated `flamethrower` override in `MoveRegistry` restored its 10% `Burn` secondary (`ConditionalEffect(Probability(0.10), Burn(DEF))`); Fire-type immunity is enforced by `AbilityHooks.applyMajorStatus` (verified by `Fase6IntegrationTest`).
 
 ## Reading order
 
