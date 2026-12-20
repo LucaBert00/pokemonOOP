@@ -8,9 +8,11 @@ import com.pokemon.abilities.AbilityContext;
 import com.pokemon.api.IMove;
 import com.pokemon.attempts.Attempt;
 import com.pokemon.data.AbilityRegistry;
+import com.pokemon.data.Catalog;
 import com.pokemon.data.MoveFlags;
 import com.pokemon.data.MoveFlags.MoveFlag;
 import com.pokemon.data.MoveRegistry;
+import com.pokemon.data.PokemonLoader;
 import com.pokemon.effects.DirectDamage;
 import com.pokemon.effects.Flinch;
 import com.pokemon.effects.FormulaDamage;
@@ -495,6 +497,48 @@ class Fase6IntegrationTest {
                     "Non-contact move must never trigger Static"
                 );
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("6. Deterministic Seeded 2v2 Full Catalog Battle")
+    class DeterministicFullCatalogBattle {
+
+        @Test
+        @DisplayName("Seeded 2v2 catalog battle with active abilities, stat-stage moves, and multi-turn moves produces identical stdout")
+        void seeded2v2CatalogBattleRunsDeterministicallyToFaint() {
+            Catalog catalog = Catalog.loadFromClasspath();
+            String scriptedInputs = "1\n2\n3\n4\n".repeat(150);
+
+            String firstOutput = runSeededCatalog2v2(catalog, scriptedInputs, 42L);
+            String secondOutput = runSeededCatalog2v2(catalog, scriptedInputs, 42L);
+
+            assertEquals(firstOutput, secondOutput, "Identical seed and inputs must yield byte-identical stdout");
+            assertTrue(firstOutput.contains("BATTLE START"), firstOutput);
+            assertTrue(firstOutput.contains("Ability:"), "HUD must display active abilities");
+            assertTrue(
+                firstOutput.contains("You won!") || firstOutput.contains("You lost...") || firstOutput.contains("It's a draw!"),
+                "2v2 catalog battle must terminate cleanly with a battle result"
+            );
+        }
+
+        private String runSeededCatalog2v2(Catalog catalog, String scriptedInputs, long seed) {
+            Battler venusaur  = PokemonLoader.toBattler(catalog.findPokemonByFormSlug("venusaur").orElseThrow(), catalog);
+            Battler charizard = PokemonLoader.toBattler(catalog.findPokemonByFormSlug("charizard").orElseThrow(), catalog);
+            Battler gyarados  = PokemonLoader.toBattler(catalog.findPokemonByFormSlug("gyarados").orElseThrow(), catalog);
+            Battler pikachu   = PokemonLoader.toBattler(catalog.findPokemonByFormSlug("pikachu").orElseThrow(), catalog);
+
+            assertTrue(venusaur.getAbility().isActive(), "Venusaur must have an active Fase 6 ability");
+            assertTrue(charizard.getAbility().isActive(), "Charizard must have an active Fase 6 ability");
+            assertTrue(gyarados.getAbility().isActive(), "Gyarados must have an active Fase 6 ability");
+            assertTrue(pikachu.getAbility().isActive(), "Pikachu must have an active Fase 6 ability");
+
+            Party playerParty = new Party(List.of(venusaur, charizard));
+            Party cpuParty    = new Party(List.of(gyarados, pikachu));
+
+            String output = runEngine(playerParty, cpuParty, scriptedInputs, seed);
+            assertTrue(playerParty.isDefeated() || cpuParty.isDefeated(), "One party must be defeated at battle end");
+            return output;
         }
     }
 }
